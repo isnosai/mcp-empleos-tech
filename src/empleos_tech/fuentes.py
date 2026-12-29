@@ -145,7 +145,7 @@ def _construir(empresa: dict, ats: str, pid: str, titulo: str, url: str, url_pos
         id=f"{PREFIJO[ats]}:{empresa['slug']}:{pid}", empresa=empresa["nombre"], empresa_slug=empresa["slug"], ats=ats,
         titulo=titulo, url=url, url_postular=url_postular or url, ubicacion=ubic or "sin dato", ciudades=ciudades, relevancia=rel,
         modalidad=modalidad_de(campo_modalidad, [titulo, ubic]), area=area_de(titulo, departamento), nivel=nivel,
-        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=salario or salario_en_texto(descripcion),
+        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=(salario[:100] if salario else None) or salario_en_texto(descripcion),
         idioma=idioma, pide_ingles=pide_ingles(descripcion, idioma), contratista=contratista,
         anos_experiencia=anos, habilidades=habilidades_en(texto_total), descripcion=descripcion,
         nivel_inferido=inferido, convocatoria_abierta=es_convocatoria_abierta(titulo),
@@ -222,7 +222,7 @@ def parse_lever(empresa: dict, datos: list) -> list[Vacante]:
         salida.append(_construir(
             empresa, "lever", str(j.get("id")), j.get("text", ""), j.get("hostedUrl", ""), j.get("applyUrl", ""),
             ubic, [j.get("country") or ""], j.get("workplaceType"), depto, c.get("commitment", ""), _iso_ms(j.get("createdAt")),
-            _salario_lever(j.get("salaryRange")) or (j.get("salaryDescriptionPlain") or "").strip() or None, desc,
+            _salario_lever(j.get("salaryRange")) or salario_en_texto(j.get("salaryDescriptionPlain") or ""), desc,
         ))
     return salida
 

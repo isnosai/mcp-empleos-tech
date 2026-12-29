@@ -83,3 +83,9 @@ def test_lector_cache_robots_y_errores(tmp_path):
 def test_user_agent_no_lleva_datos_personales():
     from empleos_tech.fuentes import USER_AGENT
     assert USER_AGENT.startswith("isnos-mcp-empleos-tech/") and "@" not in USER_AGENT
+
+
+def test_lever_salario_de_relleno():
+    j = [{"id": "z", "text": "Data Engineer", "hostedUrl": "u", "categories": {"location": "Bogotá"}, "salaryRange": {"min": 1, "max": 1, "currency": "USD", "interval": "per-month-salary"},
+          "salaryDescriptionPlain": "About Us\nWe build software. " * 30}]
+    assert parse_lever(E, j)[0].salario is None
