@@ -14,18 +14,14 @@ MODALIDAD = {"remoto": "remoto", "hibrido": "híbrido", "presencial": "presencia
 
 
 def _linea(v: dict) -> str:
-    lugar = ", ".join(v["ciudades"]) or ("remoto LATAM" if v["relevancia"] == "latam_remoto" else "Colombia")
     mod = MODALIDAD.get(v["modalidad"], "")
-    dias = ""
-    if v.get("publicada"):
-        from .fuentes import Vacante
-        d = Vacante(**{**{k: None for k in Vacante.__dataclass_fields__}, "publicada": v["publicada"]}).dias
-        dias = "hoy" if d == 0 else f"hace {d} d" if d is not None else ""
-    partes = [f"{v['titulo']} · {v['empresa']}", lugar + (f" ({mod})" if mod and mod not in lugar else "")]
+    lugar = v["lugar"] + (f" ({mod})" if mod and mod not in v["lugar"] else "")
+    partes = [f"{v['titulo']} · {v['empresa']}", lugar]
     if v.get("salario"):
         partes.append(v["salario"])
-    if dias:
-        partes.append(dias)
+    d = v.get("dias_publicada")
+    if d is not None:
+        partes.append("hoy" if d == 0 else f"hace {d} d")
     return " — ".join(partes) + f"\n    {v['url']}"
 
 

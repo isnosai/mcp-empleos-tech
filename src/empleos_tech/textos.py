@@ -62,6 +62,8 @@ def ciudades_en(texto: str) -> list[str]:
             continue  # Armenia también es un país
         if clave == "cali" and re.search(r"\bcalifornia\b", t) and "colombia" not in t:
             continue
+        if clave == "cartagena" and re.search(r"spain|espana|murcia", t) and "colombia" not in t:
+            continue
         vistas.append((m.start(), nombre))
     return [n for _, n in sorted(vistas)]
 
@@ -78,7 +80,7 @@ def normalizar_ciudad(c: str) -> str | None:
 
 _OTROS_PAISES = (r"argentina|brasil|brazil|chile|mexico|peru|uruguay|paraguay|ecuador|bolivia|venezuela|costa rica|panama|guatemala"
                  r"|el salvador|honduras|nicaragua|dominican|puerto rico|turkey|turkiye|india|philippines|filipinas|spain|espana"
-                 r"|portugal|poland|polonia|romania|ukraine|germany|alemania|united states|usa|us|canada|uk|united kingdom")
+                 r"|portugal|poland|polonia|romania|ukraine|germany|alemania|united states|usa|us(?=\s*(?:\)|\]|$))|canada|uk|united kingdom")
 _RE_PAIS_EN_TITULO = re.compile(r"[(\[\-–—|,]\s*(" + _OTROS_PAISES + r")\b")
 
 
@@ -93,12 +95,15 @@ def relevancia_colombia(ubicaciones: list[str], pais_codigos: list[str] | None =
     if titulo and titulo_es_de_otro_pais(titulo):
         return None, []
     texto = " ; ".join(u for u in ubicaciones if u)
-    ciudades = ciudades_en(texto)
+    ciudades = ciudades_en(texto + " ; " + (titulo or ""))
     t = sin_tildes(texto)
     codigos = {(c or "").upper() for c in (pais_codigos or [])}
     if ciudades or _RE_COLOMBIA.search(t) or "CO" in codigos or "COL" in codigos:
         return "colombia", ciudades
-    if _RE_LATAM.search(t) or _RE_LATAM.search(sin_tildes(titulo)):
+    if _RE_LATAM.search(t):
+        return "latam_remoto", []
+    ubic_vaga = not t.strip() or re.fullmatch(r"[\s;,()/-]*(remote|remoto|anywhere|global|worldwide)?[\s;,()/-]*", t) is not None
+    if ubic_vaga and _RE_LATAM.search(sin_tildes(titulo)):
         return "latam_remoto", []
     return None, []
 
@@ -150,39 +155,75 @@ AREA_NOMBRES = {
     "ingenieria": "Ingeniería (general)", "no_tech": "No tech",
 }
 
-_PRIORIDAD = ["ia_ml", "datos", "seguridad", "devops_sre", "qa", "movil", "fullstack", "frontend", "backend", "gestion_tech", "producto", "diseno", "ingenieria"]
+_PRIORIDAD = ["seguridad", "devops_sre", "qa", "ia_ml", "datos", "movil", "fullstack", "frontend", "backend", "gestion_tech", "diseno", "producto", "ingenieria"]
+_RE_ROL_TECH = re.compile(r"engineer|ingenier|developer|desarrollador|programador|scientist|cientific|architect|arquitect|devops|\bsre\b|\bqa\b|\bqe\b|sdet|researcher|product manager|product owner|designer|disenador|analyst|analista|\bux\b")
+_RE_NO_TECH_FUERTE = re.compile(NO_TECH + r"|\bpeople\b|product marketing|creative director|sales development|controller|accounting|contabil|account manager")
+_RE_IA_FUERTE = re.compile(r"machine learning|\bml\b|mlops|\bllm|\bnlp\b|deep learning|computer vision|inteligencia artificial|artificial intelligence")
+AREAS_EXTRA = {
+    "datos": r"|\bdata\w*|databricks|snowflake|analytics engineer|product analyst",
+    "qa": r"|quality engineer|\bqe\b",
+    "devops_sre": r"|reliability engineer|infrastructure|systems administrator",
+}
+for _k, _v in AREAS_EXTRA.items():
+    _RE_AREAS[_k] = re.compile(AREAS[_k] + _v)
+
+_RE_LIMPIA_TITULO = re.compile(r"career opportunities at [^-–|]*[-–|]?\s*\d*\s*|\[job ?-? ?\d+\]\s*|^\d+\.\s*|\s+-\s+op\d+.*$", re.IGNORECASE)
+
+
+def limpiar_titulo(t: str) -> str:
+    """Quita ruido de algunos portales: '204. ', '[Job - 32939]', 'Career Opportunities at Dev.Pro - 01'."""
+    limpio = _RE_LIMPIA_TITULO.sub("", t or "").strip(" -–|")
+    return " ".join(limpio.split()) or (t or "").strip()
 
 
 def area_de(titulo: str, departamento: str = "") -> str:
-    t = sin_tildes(titulo)
+    t = sin_tildes(limpiar_titulo(titulo))
     d = sin_tildes(departamento)
-    # "data" en analistas de ventas/finanzas sigue siendo datos; pero "sales engineer" no es tech de producto
-    for clave in _PRIORIDAD:
-        if _RE_AREAS[clave].search(t):
-            if clave in ("ingenieria", "diseno", "producto", "gestion_tech") and _RE_NO_TECH.search(t):
-                return "no_tech"
-            return clave
-    if _RE_NO_TECH.search(t):
+    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH.search(t)) or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
         return "no_tech"
     for clave in _PRIORIDAD:
-        if _RE_AREAS[clave].search(d) and not _RE_NO_TECH.search(d):
+        if _RE_AREAS[clave].search(t):
+            if clave == "ia_ml" and not _RE_IA_FUERTE.search(t) and not re.search(r"engineer|ingenier|developer|desarrollador|scientist|cientific|researcher|architect|arquitect", t):
+                continue
+            if clave in ("ingenieria", "diseno", "producto", "gestion_tech") and _RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH.search(t):
+                return "no_tech"
+            return clave
+    if re.search(r"designer|disenador", t):
+        return "diseno"
+    if _RE_NO_TECH_FUERTE.search(t):
+        return "no_tech"
+    for clave in _PRIORIDAD:
+        if clave != "ingenieria" and _RE_AREAS[clave].search(d) and not _RE_NO_TECH_FUERTE.search(d):
             return clave
     return "no_tech"
+
+
+_RE_ABIERTA = re.compile(r"open application|talent pool|\breferrals\b|other profiles|general application|aplicacion general|banco de talento|postulacion espontanea")
+
+
+def es_convocatoria_abierta(titulo: str) -> bool:
+    return bool(_RE_ABIERTA.search(sin_tildes(titulo)))
 
 
 NIVELES = ["practicante", "junior", "semi_senior", "senior", "lider", "gerencia"]
 _RE_NIVEL = [
     ("practicante", r"\bintern(ship)?\b|practicante|pasant|aprendiz|trainee|\bpracticas?\b"),
-    ("gerencia", r"\bdirector\b|\bdirectora\b|\bhead of\b|\bvp\b|vice ?president|\bchief\b|\bcto\b|\bgerente\b|\bmanager\b(?!.*(account|success))|\bjefe\b"),
-    ("lider", r"\bstaff\b|\bprincipal\b|\blead\b|\blider\b|\barchitect\b|\barquitect"),
-    ("senior", r"\bsenior\b|\bsr\.?\b|\bssr\b(?!.)|\biii\b|\biv\b"),
-    ("semi_senior", r"semi ?-?senior|\bssr\b|\bmid\b|mid-level|\bii\b|\bintermedi"),
-    ("junior", r"\bjunior\b|\bjr\.?\b|entry|\bi\b$|recien egresad|graduate"),
+    ("gerencia", r"\bdirector\b|\bdirectora\b|\bhead of\b|\bvp\b|vice ?president|\bchief\b|\bcto\b|\bgerente\b|(?<!product )(?<!project )(?<!program )(?<!account )(?<!success )(?<!media )(?<!partner )\bmanager\b|\bjefe\b"),
+    ("lider", r"\bstaff\b|\bprincipal\b|\blead\b(?! generation)|\blider\b|\barchitect\b|\barquitect"),
+    ("senior", r"\bsenior\b|\bsr\.?(?=\s|$)|\biii\b|\biv\b|\bic[34]\b"),
+    ("semi_senior", r"semi ?-?senior|\bssr\b|\bmid\b|mid-level|\bmiddle\b|\bii\b|\bic2\b|\bintermedi"),
+    ("junior", r"\bjunior\b|\bjr\.?(?=\s|$)|entry|\bi\b(?=\s*($|[(\[|,–-]))|\bic1\b|recien egresad|graduate"),
 ]
 
 
+def nivel_por_anos(anos: int | None) -> str | None:
+    if anos is None:
+        return None
+    return "junior" if anos <= 1 else "semi_senior" if anos <= 4 else "senior"
+
+
 def nivel_de(titulo: str) -> str | None:
-    t = sin_tildes(titulo)
+    t = sin_tildes(limpiar_titulo(titulo))
     for n, patron in _RE_NIVEL:
         if re.search(patron, t):
             if n == "senior" and re.search(r"semi ?-?senior", t):
@@ -217,10 +258,10 @@ def pide_ingles(texto: str, idioma: str) -> bool:
 
 HABILIDADES: dict[str, list[str]] = {
     "Python": ["python"], "SQL": ["sql"], "Java": ["java(?!script)"], "JavaScript": ["javascript", r"\bjs\b"],
-    "TypeScript": ["typescript", r"\bts\b"], "Go": ["golang", r"\bgo\b(?= ?(developer|engineer|lang|,|/|\)))"],
-    "Kotlin": ["kotlin"], "Swift": ["swift"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "rails"],
+    "TypeScript": ["typescript", r"\bts\b"], "Go": ["golang", r"\bgo\b(?= ?(developer|engineer|lang|\)))"],
+    "Kotlin": ["kotlin"], "Swift": [r"\bswift\b"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "rails"],
     "Scala": [r"\bscala\b"], "Rust": [r"\brust\b"], "C++": [r"c\+\+"], "Elixir": ["elixir"],
-    "React": [r"\breact\b(?! native)", "react.js", "reactjs"], "React Native": ["react native"], "Angular": ["angular"],
+    "React": [r"\breact\b(?! native| to\b| quickly)", "react.js", "reactjs"], "React Native": ["react native"], "Angular": ["angular"],
     "Vue": [r"\bvue"], "Next.js": [r"next\.?js"], "Node.js": [r"node\.?js", r"\bnode\b"], "Flutter": ["flutter"],
     "Django": ["django"], "FastAPI": ["fastapi"], "Spring": [r"\bspring\b"],
     "AWS": [r"\baws\b", "amazon web services"], "GCP": [r"\bgcp\b", "google cloud"], "Azure": ["azure"],
@@ -230,12 +271,12 @@ HABILIDADES: dict[str, list[str]] = {
     "GraphQL": ["graphql"], "Microservicios": ["microservic"],
     "Spark": ["spark", "pyspark"], "Airflow": ["airflow"], "dbt": [r"\bdbt\b"], "Snowflake": ["snowflake"],
     "Databricks": ["databricks"], "BigQuery": ["bigquery"], "Redshift": ["redshift"], "Tableau": ["tableau"],
-    "Power BI": ["power ?bi"], "Looker": ["looker"], "Excel": [r"\bexcel\b"], "Pandas": ["pandas"],
+    "Power BI": ["power ?bi"], "Looker": ["looker"], "Excel": [r"\bexcel\b(?! in\b| at\b)"], "Pandas": ["pandas"],
     "PyTorch": ["pytorch"], "TensorFlow": ["tensorflow"], "scikit-learn": ["scikit", "sklearn"],
     "LLMs": [r"\bllms?\b", "large language model", "genai", "generative ai", "ia generativa", "openai", "anthropic", "claude", r"\bgpt"],
-    "RAG": [r"\brag\b", "retrieval"], "LangChain": ["langchain", "langgraph"], "MLOps": ["mlops", "mlflow", "sagemaker", "vertex"],
-    "Estadística": ["statistic", "estadistic"], "A/B testing": [r"a/b", "experimentation", "experimentacion"],
-    "Figma": ["figma"], "Scrum/Agile": ["scrum", "agile", "agil"], "Selenium/Cypress": ["selenium", "cypress", "playwright"],
+    "RAG": [r"\brag\b", r"retrieval[- ]augmented"], "LangChain": ["langchain", "langgraph"], "MLOps": ["mlops", "mlflow", "sagemaker", "vertex"],
+    "Machine learning": ["machine learning", "aprendizaje automatico", r"\bml\b"], "Estadística": ["statistic", "estadistic"], "A/B testing": [r"a/b", "experimentation", "experimentacion"],
+    "Figma": ["figma"], "Scrum/Agile": ["scrum", r"\bagile\b", r"\bagil(?:e|idad|es)?\b"], "Selenium/Cypress": ["selenium", "cypress", "playwright"],
     "Inglés": [r"\benglish\b", r"\bingles\b"],
 }
 _RE_HAB = {k: re.compile("|".join(v)) for k, v in HABILIDADES.items()}
@@ -245,8 +286,8 @@ _ALIAS_HAB.update({
     "golang": "Go", "k8s": "Kubernetes", "gcp": "GCP", "google cloud": "GCP", "powerbi": "Power BI", "sklearn": "scikit-learn",
     "llm": "LLMs", "genai": "LLMs", "ia generativa": "LLMs", "gpt": "LLMs", "openai": "LLMs", "langgraph": "LangChain",
     ".net": "C#", "dotnet": "C#", "english": "Inglés", "ingles": "Inglés", "react.js": "React", "reactjs": "React", "nextjs": "Next.js",
-    "scrum": "Scrum/Agile", "agile": "Scrum/Agile", "machine learning": "scikit-learn", "pyspark": "Spark", "statistics": "Estadística",
-    "estadistica": "Estadística", "cypress": "Selenium/Cypress", "selenium": "Selenium/Cypress", "playwright": "Selenium/Cypress",
+    "scrum": "Scrum/Agile", "agile": "Scrum/Agile", "pyspark": "Spark", "statistics": "Estadística",
+    "estadistica": "Estadística", "ml": "Machine learning", "cypress": "Selenium/Cypress", "selenium": "Selenium/Cypress", "playwright": "Selenium/Cypress",
     "mongo": "MongoDB", "github actions": "CI/CD", "ci/cd": "CI/CD", "docker compose": "Docker", "mlflow": "MLOps",
 })
 
@@ -289,6 +330,8 @@ def requisitos_de(texto: str, maximo: int = 14) -> list[str]:
         if len(l) < 60 and l.endswith(":") and en_seccion:
             en_seccion = bool(re.search(r"nice|deseable|bonus|plus", s))
             continue
+        if re.search(r"\$|usd|\bcop\b|salary|salario|compensation", s):
+            continue
         if 15 <= len(l) <= 300 and (en_seccion or _RE_REQ.search(s)):
             salida.append(l)
         if len(salida) >= maximo:
@@ -305,7 +348,10 @@ def anos_experiencia(texto: str) -> int | None:
     return min(vals) if vals else None
 
 
-_RE_CONTRATISTA = re.compile(r"contractor|independent contract|contratista|prestacion de servicios|\b1099\b|freelance")
+_RE_CONTRATISTA = re.compile(
+    r"(as|como) (an? )?(independent )?(contractor|contratista)|contractor (role|position|arrangement|basis|agreement)|"
+    r"independent contractor (role|position|agreement)|this is a contract(or)? (role|position)|contrato de prestacion|"
+    r"prestacion de servicios|\b1099\b|\bb2b contract")
 
 
 def es_contratista(texto: str) -> bool:
@@ -314,19 +360,56 @@ def es_contratista(texto: str) -> bool:
 
 # --- Salario en el texto --------------------------------------------------------
 
-_NUM = r"\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?\s?[kKmM]\b|\d{4,}"
-_RE_SALARIO = re.compile(
-    r"(?P<a>(?:US\$|USD|COP|\$)\s?(?:" + _NUM + r"))\s*(?:-|–|—|to|a|hasta)\s*(?P<b>(?:US\$|USD|COP|\$)?\s?(?:" + _NUM + r"))"
-    r"(?P<resto>[^\n.;]{0,40})", re.IGNORECASE)
+_NUM = r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d+)?\s?[kKmM]\b|\d{4,}"
+_MON = r"(?:US\$|USD|COP|\$)"
+_RE_SALARIO = re.compile(r"(?P<a>" + _MON + r"\s?(?:" + _NUM + r"))\s*(?:-|–|—|to|a|hasta)\s*(?P<b>" + _MON + r"?\s?(?:" + _NUM + r"))", re.IGNORECASE)
+_RE_SALARIO_UNO = re.compile(r"(?:" + _MON + r"\s?(?:" + _NUM + r")(?:\s?(?:COP|USD))?|(?:" + _NUM + r")\s?(?:COP|USD))", re.IGNORECASE)
+_RE_NO_ES_SALARIO = re.compile(r"revenue|funding|raised|bookings|budget|valuation|\barr\b|ventas|facturacion|ingresos|invest|inversion|loan|credito|prestamo|transaction|transacc|gmv|tpv|volume|valor de|users|usuarios|clients|clientes")
+_RE_PERIODO = re.compile(r"per month|a month|monthly|/ ?month|al mes|mensual|per year|a year|annual|anual|/ ?year|al ano|per hour|/ ?hour|por hora|hourly")
+_RE_PALABRA_SALARIO = re.compile(r"salary|salario|compensation|compensacion|pay range|rango salarial|sueldo|remuneracion|base pay|ofrecemos|we offer|range for this role|gross")
+
+
+def _periodo(t: str) -> str:
+    m = _RE_PERIODO.search(t)
+    if not m:
+        return ""
+    p = m.group(0)
+    if re.search(r"month|mes|mensual", p):
+        return "al mes"
+    if re.search(r"hour|hora", p):
+        return "por hora"
+    return "al año"
+
+
+def _moneda(t: str) -> str:
+    if re.search(r"\bcop\b|pesos", t):
+        return "COP"
+    if re.search(r"usd|us\$|dolar|dollar", t):
+        return "USD"
+    return ""
 
 
 def salario_en_texto(texto: str) -> str | None:
-    """Busca un rango salarial explícito ('$5,000 - $9,500 USD per month'). Exige moneda y, si es '$', un periodo o moneda cerca."""
-    for m in _RE_SALARIO.finditer(texto or ""):
-        bruto = m.group(0)
-        resto = sin_tildes(m.group("resto"))
-        cerca = sin_tildes(texto[max(0, m.start() - 80): m.start()])
-        if not re.search(r"usd|cop|month|mes|year|ano|anual|annual|hour|hora|salary|salario|compensation|compensacion|pay|sueldo|rango|range", resto + " " + cerca):
-            continue
-        return " ".join(bruto.split()).rstrip(" ,(")[:90]
+    """Busca un salario explícito en la descripción: un rango con moneda, o un monto con COP/USD y la palabra salario cerca.
+
+    Descarta cifras de ingresos, rondas de inversión o préstamos. Devuelve un texto corto como '5,000 - 9,500 USD al mes'.
+    """
+    texto = texto or ""
+    for patron, es_rango in ((_RE_SALARIO, True), (_RE_SALARIO_UNO, False)):
+        for m in patron.finditer(texto):
+            antes = sin_tildes(texto[max(0, m.start() - 120): m.start()])
+            despues = sin_tildes(texto[m.end(): m.end() + 120])
+            entorno = antes + " " + despues
+            if _RE_NO_ES_SALARIO.search(sin_tildes(texto[max(0, m.start() - 60): m.end() + 40])):
+                continue
+            bruto = " ".join(m.group(0).split())
+            if not es_rango and not _RE_PALABRA_SALARIO.search(antes[-90:] + " " + despues[:40]):
+                continue
+            if es_rango and not (_RE_PALABRA_SALARIO.search(entorno) or _RE_PERIODO.search(despues[:60]) or re.search(r"usd|cop", sin_tildes(bruto) + despues[:12])):
+                continue
+            if re.search(r"\d\s?[mM]\b", bruto) and "COP" not in (bruto.upper() + despues[:12].upper()) and "cop" not in antes[-30:]:
+                continue  # 'M' solo como millones de pesos
+            moneda = "" if re.search(r"cop|usd", sin_tildes(bruto)) else _moneda(sin_tildes(bruto) + " " + despues[:40] + " " + antes[-40:])
+            periodo = _periodo(despues[:120])
+            return " ".join(x for x in [bruto.replace("US$", "$"), moneda, periodo] if x)
     return None

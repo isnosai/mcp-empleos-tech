@@ -48,7 +48,7 @@ async def _sesion():
             c = _datos(await s.call_tool("comparar_vacantes", {"vacante_ids": ["gh:acmeco:111", "ab:nubeco:ab-1"]}))
             assert len(c["vacantes"]) == 2
             m = _datos(await s.call_tool("resumen_mercado", {}))
-            assert m["vacantes_tech"] == 7
+            assert m["vacantes_tech"] == 5
             le = _datos(await s.call_tool("listar_empresas", {}))
             assert le["total"] == 5
             malo = await s.call_tool("ver_vacante", {"vacante_id": "gh:acmeco:999"})

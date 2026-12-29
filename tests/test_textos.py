@@ -57,6 +57,6 @@ def test_pais_en_titulo_y_salario_en_texto():
     assert not titulo_es_de_otro_pais("Data Engineer (LATAM)")
     assert not titulo_es_de_otro_pais("Bus Engineer")
     assert relevancia_colombia(["Bogotá, Colombia"], titulo="Software Engineer II (Chile)")[0] is None
-    assert salario_en_texto("the compensation range is $5,000 - $9,500 USD per month.") == "$5,000 - $9,500 USD per month"
+    assert salario_en_texto("the compensation range is $5,000 - $9,500 USD per month.") == "$5,000 - $9,500 USD al mes"
     assert salario_en_texto("Salario: COP 8.000.000 a COP 10.000.000 mensuales").startswith("COP 8.000.000 a COP 10.000.000")
     assert salario_en_texto("We raised $20M - $30M in funding") is None

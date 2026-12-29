@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
@@ -93,15 +95,16 @@ class FuenteInstantanea:
         return Lector().preguntas_greenhouse(slug, pid)
 
 
-def exportar(indice: "Indice", max_desc: int = 2500) -> dict[str, Any]:
+def exportar(indice: "Indice", max_desc: int = 0) -> dict[str, Any]:
+    """Instantánea normalizada. Por defecto sin descripciones: no republica textos de terceros ni nombres de personas."""
     from dataclasses import asdict
     from datetime import datetime, timezone
     vacantes = []
-    for v in indice.vacantes.values():
+    for v in list(indice.vacantes.values()):
         if not v.relevancia:
             continue
         d = asdict(v)
-        d["descripcion"] = v.descripcion[:max_desc]
+        d["descripcion"] = v.descripcion[:max_desc] if max_desc else ""
         vacantes.append(d)
     empresas = {f"{e['ats']}:{e['slug']}": indice.estado.get(Indice._clave(e), {}) for e in indice.empresas.values()}
     return {"generado": datetime.now(timezone.utc).isoformat(), "fuente": "portales públicos de empleo de cada empresa",
@@ -122,45 +125,115 @@ def _coincide(texto: str, termino: str) -> bool:
     return re.search(r"(?<![a-z0-9])" + re.escape(termino) + r"(?![a-z0-9])", texto) is not None
 
 
+# Palabras que no sirven para buscar y traducciones al inglés de los títulos (casi todos están en inglés).
+STOPWORDS = set("de del la las el los en y o para con por un una a al que como trabajo empleo vacante vacantes cargo puesto "
+                "of the and or for with in at to job jobs role position colombia".split())
+PALABRAS_MODALIDAD = {"remoto": "remoto", "remota": "remoto", "remote": "remoto", "teletrabajo": "remoto",
+                      "hibrido": "hibrido", "hibrida": "hibrido", "hybrid": "hibrido", "presencial": "presencial", "onsite": "presencial"}
+SINONIMOS = {
+    "ingeniero": ["engineer", "ingeniero", "ingeniera"], "ingeniera": ["engineer", "ingeniera", "ingeniero"],
+    "desarrollador": ["developer", "engineer", "desarrollador", "desarrolladora"], "desarrolladora": ["developer", "engineer", "desarrolladora"],
+    "programador": ["developer", "engineer", "programador"], "datos": ["data", "datos"], "cientifico": ["scientist", "cientifico"],
+    "cientifica": ["scientist", "cientifica"], "analista": ["analyst", "analista"], "disenador": ["designer", "disenador"],
+    "disenadora": ["designer", "disenadora"], "arquitecto": ["architect", "arquitecto"], "seguridad": ["security", "seguridad"],
+    "producto": ["product", "producto"], "gerente": ["manager", "gerente", "head"], "lider": ["lead", "lider", "head"],
+    "pruebas": ["qa", "test", "quality", "pruebas"], "calidad": ["qa", "quality", "calidad"], "nube": ["cloud", "nube"],
+    "aprendizaje": ["learning"], "automatico": ["machine"], "inteligencia": ["ai", "intelligence"], "artificial": ["ai", "artificial"],
+    "ia": ["ai", "ia", "ml", "llm"], "ai": ["ai", "ml", "llm"], "movil": ["mobile", "ios", "android", "movil"],
+    "practicante": ["intern", "practicante", "trainee"], "practicas": ["intern", "practicas", "internship"],
+    "frontend": ["frontend", "front-end", "front"], "backend": ["backend", "back-end", "back"],
+    "fullstack": ["fullstack", "full-stack", "full stack"], "sr": ["senior", "sr"], "jr": ["junior", "jr"],
+}
+_RE_SUFIJO_REGION = re.compile(r"\s*[(\[]?\s*[-–|,]?\s*\b(latam|colombia|latin america|remote|remoto|hybrid|hibrido|bogota|medellin)\b\s*[)\]]?\s*", re.I)
+
+
+def _titulo_base(t: str) -> str:
+    """'Software Engineer II (Colombia)' y 'Software Engineer II (LATAM)' son la misma vacante publicada dos veces."""
+    base = _RE_SUFIJO_REGION.sub(" ", sin_tildes(t))
+    return re.sub(r"[^a-z0-9+#]+", " ", base).strip()
+
+
+def _terminos(consulta: str) -> tuple[list[list[str]], list[str]]:
+    """Separa la consulta en términos (cada uno con sus traducciones) y modalidades pedidas en palabras."""
+    grupos, modalidades = [], []
+    for t in re.split(r"[\s,;/]+", sin_tildes(consulta)):
+        t = t.strip(".()")
+        if not t or t in STOPWORDS:
+            continue
+        if t in PALABRAS_MODALIDAD:
+            modalidades.append(PALABRAS_MODALIDAD[t])
+            continue
+        if len(t) < 2 and t not in ("c", "r"):
+            continue
+        grupos.append(SINONIMOS.get(t, [t]))
+    return grupos, modalidades
+
+
 class Indice:
-    def __init__(self, fuente=None, empresas: dict | None = None):
+    def __init__(self, fuente=None, empresas: dict | None = None, ttl_horas: float | None = None):
         self.fuente = fuente or fuente_por_defecto()
         self.datos_empresas = empresas or cargar_empresas()
         self.empresas = {e["slug"].lower() + "@" + e["ats"]: e for e in self.datos_empresas["empresas"]}
         self.vacantes: dict[str, Vacante] = {}
         self.estado: dict[str, dict] = {}
+        self.ttl_s = 3600 * float(ttl_horas if ttl_horas is not None else os.environ.get("EMPLEOS_TECH_TTL_HORAS", 6))
+        self._lock = threading.Lock()
 
     # -- carga --
-    def _elegir(self, empresas: Iterable[str] | None) -> list[dict]:
+    def _elegir(self, empresas: Iterable[str] | None) -> tuple[list[dict], list[str]]:
         if not empresas:
-            return list(self.empresas.values())
-        buscadas = [sin_tildes(x) for x in empresas]
-        return [e for e in self.empresas.values() if any(b in sin_tildes(e["nombre"]) or b == e["slug"].lower() for b in buscadas)]
+            return list(self.empresas.values()), []
+        elegidas, desconocidas = [], []
+        for x in empresas:
+            b = sin_tildes(x).strip()
+            hallada = [e for e in self.empresas.values()
+                       if b == e["slug"].lower() or b == sin_tildes(e["nombre"]) or re.search(r"(?<![a-z0-9])" + re.escape(b) + r"(?![a-z0-9])", sin_tildes(e["nombre"]))]
+            if hallada and len(b) >= 2:
+                elegidas += [e for e in hallada if e not in elegidas]
+            else:
+                desconocidas.append(x)
+        return elegidas, desconocidas
+
+    def _vencida(self, e: dict) -> bool:
+        st = self.estado.get(self._clave(e))
+        return st is None or time.time() - st.get("cargado_en", 0) > self.ttl_s
 
     def cargar(self, empresas: Iterable[str] | None = None, refrescar: bool = False) -> list[str]:
-        elegidas = [e for e in self._elegir(empresas) if refrescar or self._clave(e) not in self.estado]
+        """Lee los portales que falten o estén vencidos. Varias llamadas a la vez esperan la misma lectura."""
         avisos: list[str] = []
+        with self._lock:
+            elegidas = [e for e in self._elegir(empresas)[0] if refrescar or self._vencida(e)]
+            if not elegidas:
+                return avisos
 
-        def uno(e: dict):
-            try:
-                vs, leido = self.fuente.tablero(e, usar_cache=not refrescar)
-                return e, vs, leido, None
-            except ErrorFuente as err:
-                return e, [], None, str(err)
-            except Exception as err:  # una respuesta rara no debe tumbar la búsqueda entera
-                return e, [], None, f"formato inesperado ({type(err).__name__})"
+            def uno(e: dict):
+                try:
+                    vs, leido = self.fuente.tablero(e, usar_cache=not refrescar)
+                    return e, vs, leido, None
+                except ErrorFuente as err:
+                    return e, [], None, str(err)
+                except Exception as err:  # una respuesta rara no debe tumbar la búsqueda entera
+                    return e, [], None, f"formato inesperado ({type(err).__name__})"
 
-        if elegidas:
             with ThreadPoolExecutor(max_workers=HILOS) as ex:
-                for e, vs, leido, error in ex.map(uno, elegidas):
-                    clave = self._clave(e)
-                    for k in [k for k, v in self.vacantes.items() if v.empresa_slug == e["slug"] and v.ats == e["ats"]]:
-                        del self.vacantes[k]
-                    for v in vs:
-                        self.vacantes[v.id] = v
-                    self.estado[clave] = {"leido_en": leido, "error": error, "vacantes": len(vs)}
-                    if error:
-                        avisos.append(f"{e['nombre']}: {error}")
+                resultados = list(ex.map(uno, elegidas))
+            nuevas = dict(self.vacantes)
+            for e, vs, leido, error in resultados:
+                clave = self._clave(e)
+                if error and clave in self.estado and not refrescar:
+                    avisos.append(f"{e['nombre']}: {error} (sigo con los datos anteriores)")
+                    self.estado[clave]["cargado_en"] = time.time()
+                    continue
+                for k in [k for k, v in nuevas.items() if v.empresa_slug == e["slug"] and v.ats == e["ats"]]:
+                    del nuevas[k]
+                for v in vs:
+                    nuevas[v.id] = v
+                self.estado[clave] = {"leido_en": leido, "error": error, "vacantes": len(vs), "cargado_en": time.time()}
+                if error:
+                    avisos.append(f"{e['nombre']}: {error}")
+                elif leido and leido.startswith("copia"):
+                    avisos.append(f"{e['nombre']}: {leido}")
+            self.vacantes = nuevas  # se reemplaza de una vez: otras búsquedas nunca ven el índice a medias
         return avisos
 
     @staticmethod
@@ -183,21 +256,12 @@ class Indice:
                 self.cargar([e["slug"]])
         return self.vacantes.get(vid)
 
-    def buscar(self, consulta: str = "", ciudad: str | None = None, modalidad: list[str] | None = None, areas: list[str] | None = None,
-               niveles: list[str] | None = None, empresas: list[str] | None = None, habilidades: list[str] | None = None,
-               dias: int | None = None, incluir_latam_remoto: bool = True, solo_tech: bool = True, con_salario: bool = False,
-               en_espanol: bool = False, limite: int = 10, desde: int = 0, refrescar: bool = False,
-               incluir_antiguas: bool = False) -> dict[str, Any]:
-        avisos = self.cargar(empresas, refrescar)
-        elegidas = {self._clave(e) for e in self._elegir(empresas)}
-        terminos = [t for t in re.split(r"[\s,;/]+", sin_tildes(consulta)) if len(t) > 1]
-        hab_buscadas = [normalizar_habilidad(h) for h in habilidades or []]
-        ciudad_n = normalizar_ciudad(ciudad) if ciudad else None
-        if ciudad and not ciudad_n:
-            avisos.append(f"No reconocí la ciudad '{ciudad}'; busqué en todo Colombia.")
-        resultados = []
+    def _candidatas(self, elegidas: set[str], incluir_latam_remoto: bool, solo_tech: bool, areas: list[str] | None,
+                    incluir_antiguas: bool, dias: int | None) -> tuple[list[Vacante], int]:
+        """Vacantes relevantes para Colombia, sin duplicados (la versión Colombia gana a la LATAM)."""
         ocultas = 0
-        for v in self.vacantes.values():
+        grupos: dict[tuple, list[Vacante]] = {}
+        for v in list(self.vacantes.values()):
             if f"{v.empresa_slug.lower()}@{v.ats}" not in elegidas:
                 continue
             if v.relevancia is None or (v.relevancia == "latam_remoto" and not incluir_latam_remoto):
@@ -206,67 +270,124 @@ class Indice:
                 continue
             if areas and v.area not in areas:
                 continue
-            if niveles and (v.nivel or "sin_dato") not in niveles:
-                continue
-            if modalidad and v.modalidad not in modalidad:
-                continue
-            if ciudad_n == "remoto":
-                if v.modalidad != "remoto" and v.relevancia != "latam_remoto":
-                    continue
-            elif ciudad_n and ciudad_n not in v.ciudades:
-                continue
             if dias is not None and (v.dias is None or v.dias > dias):
                 continue
             if dias is None and not incluir_antiguas and v.dias is not None and v.dias > DIAS_ANTIGUA:
                 ocultas += 1
                 continue
+            grupos.setdefault((v.empresa_slug, v.ats, _titulo_base(v.titulo)), []).append(v)
+        salida = []
+        for vs in grupos.values():
+            vs.sort(key=lambda x: (x.relevancia != "colombia", -(len(x.ciudades)), x.dias if x.dias is not None else 9999))
+            principal = vs[0]
+            principal.otros_ids = [x.id for x in vs[1:]]
+            salida.append(principal)
+        return salida, ocultas
+
+    def buscar(self, consulta: str = "", ciudad: str | None = None, modalidad: list[str] | None = None, areas: list[str] | None = None,
+               niveles: list[str] | None = None, empresas: list[str] | None = None, habilidades: list[str] | None = None,
+               dias: int | None = None, incluir_latam_remoto: bool = True, solo_tech: bool = True, con_salario: bool = False,
+               en_espanol: bool = False, limite: int = 10, desde: int = 0, refrescar: bool = False,
+               incluir_antiguas: bool = False, incluir_convocatorias: bool = False) -> dict[str, Any]:
+        avisos = self.cargar(empresas, refrescar)
+        lista, desconocidas = self._elegir(empresas)
+        for x in desconocidas:
+            avisos.append(f"'{x}' no está en la lista de empresas de este MCP (mira listar_empresas). No significa que no tenga vacantes.")
+        elegidas = {self._clave(e) for e in lista}
+        grupos, modalidades_texto = _terminos(consulta)
+        modalidad = list(modalidad or []) + [m for m in modalidades_texto if m not in (modalidad or [])]
+        hab_buscadas = [normalizar_habilidad(h) for h in habilidades or []]
+        ciudad_n = None
+        if ciudad and sin_tildes(ciudad).strip() not in ("colombia", "todo colombia", "cualquiera", ""):
+            ciudad_n = normalizar_ciudad(ciudad)
+            if not ciudad_n:
+                avisos.append(f"No reconocí la ciudad '{ciudad}'; busqué en todo Colombia.")
+        candidatas, ocultas = self._candidatas(elegidas, incluir_latam_remoto, solo_tech, areas, incluir_antiguas, dias)
+
+        def filtra(v: Vacante) -> str | None:
+            """Devuelve por qué coincide la ubicación ('' si no hay filtro) o None si no pasa."""
+            if niveles and (v.nivel or "sin_dato") not in niveles:
+                return None
+            if modalidad and v.modalidad not in modalidad and not ("remoto" in modalidad and v.relevancia == "latam_remoto" and v.modalidad == "sin_dato"):
+                return None
             if con_salario and not v.salario:
-                continue
+                return None
             if en_espanol and v.idioma != "es":
-                continue
-            puntaje = 0.0
-            if terminos:
-                titulo = sin_tildes(v.titulo)
-                depto = sin_tildes(v.departamento)
-                desc = sin_tildes(v.descripcion[:8000])
-                faltan = 0
-                for t in terminos:
-                    if _coincide(titulo, t):
-                        puntaje += 5
-                    elif _coincide(depto, t):
-                        puntaje += 2
-                    elif _coincide(desc, t):
-                        puntaje += 1
+                return None
+            if v.convocatoria_abierta and not incluir_convocatorias:
+                return None
+            if hab_buscadas and not set(hab_buscadas) & set(v.habilidades):
+                return None
+            if ciudad_n == "remoto":
+                return "" if v.modalidad == "remoto" or (v.relevancia == "latam_remoto" and v.modalidad == "sin_dato") else None
+            if ciudad_n:
+                if ciudad_n in v.ciudades:
+                    return ""
+                if v.modalidad == "remoto" and (not v.ciudades or v.relevancia == "latam_remoto"):
+                    return "remoto desde cualquier ciudad"
+                return None
+            return ""
+
+        def puntaje(v: Vacante, en_descripcion: bool) -> float | None:
+            p = 0.0
+            if grupos:
+                titulo, depto = sin_tildes(v.titulo), sin_tildes(v.departamento)
+                desc = sin_tildes(v.descripcion[:8000]) if en_descripcion else ""
+                for alternativas in grupos:
+                    if any(_coincide(titulo, t) for t in alternativas):
+                        p += 5
+                    elif any(_coincide(depto, t) for t in alternativas):
+                        p += 2
+                    elif en_descripcion and any(_coincide(desc, t) for t in alternativas):
+                        p += 1
                     else:
-                        faltan += 1
-                if faltan == len(terminos) or faltan > len(terminos) // 2:
-                    continue
+                        return None  # todos los términos tienen que aparecer
+                frase = " ".join(g[0] for g in grupos)
+                if len(grupos) > 1 and frase in titulo:
+                    p += 3
             if hab_buscadas:
-                comunes = len(set(hab_buscadas) & set(v.habilidades))
-                if not comunes:
-                    continue
-                puntaje += 2 * comunes
+                p += 2 * len(set(hab_buscadas) & set(v.habilidades))
             if v.relevancia == "colombia":
-                puntaje += 0.5
+                p += 0.5
             if v.dias is not None:
-                puntaje += max(0.0, 1.0 - v.dias / 60)
-            resultados.append((puntaje, v.publicada or "", v))
-        resultados.sort(key=lambda x: (-x[0], -_ts(x[1]) if x[1] else 0.0))
+                p += max(0.0, 1.0 - v.dias / 60)
+            return p
+
+        def ronda(en_descripcion: bool):
+            res = []
+            for v in candidatas:
+                motivo = filtra(v)
+                if motivo is None:
+                    continue
+                p = puntaje(v, en_descripcion)
+                if p is not None:
+                    res.append((p, v, motivo))
+            return res
+
+        resultados = ronda(False)
+        amplio = False
+        if grupos and len(resultados) < 3:
+            resultados, amplio = ronda(True), True
+        resultados.sort(key=lambda x: (-x[0], x[1].dias if x[1].dias is not None else 9999))
         total = len(resultados)
-        pagina = [r[2].resumen() for r in resultados[desde: desde + limite]]
-        res: dict[str, Any] = {
-            "total": total, "mostrando": len(pagina), "desde": desde, "vacantes": pagina,
-            "datos_leidos": self.fechas(), "empresas_consultadas": len(elegidas),
-        }
+        pagina = []
+        for _, v, motivo in resultados[desde: desde + limite]:
+            r = v.resumen()
+            if motivo:
+                r["coincide_por"] = motivo
+            pagina.append(r)
+        res: dict[str, Any] = {"total": total, "mostrando": len(pagina), "desde": desde, "vacantes": pagina,
+                               "datos_leidos": self.fechas(), "empresas_consultadas": len(elegidas)}
+        if amplio:
+            res["nota_busqueda"] = "Pocas vacantes tenían esas palabras en el título; incluí las que las tienen en la descripción."
         if desde + limite < total:
             res["siguiente_desde"] = desde + limite
         if ocultas:
             res["ocultas_por_antiguas"] = ocultas
-            res["nota_antiguas"] = f"Oculté {ocultas} vacantes publicadas hace más de {DIAS_ANTIGUA} días; usa incluir_antiguas=true para verlas."
         if avisos:
             res["avisos"] = avisos
         if not total:
-            res["sugerencia"] = "No hubo resultados. Prueba con menos palabras, sin ciudad, o con incluir_latam_remoto=true."
+            res["sugerencia"] = "No hubo resultados. Prueba con menos palabras o en inglés (los títulos casi siempre están en inglés), sin ciudad, o con incluir_antiguas=true."
         return res
 
     def comparar(self, ids: list[str]) -> dict[str, Any]:
@@ -277,8 +398,8 @@ class Indice:
                 faltan.append(i)
                 continue
             filas.append({k: getattr(v, k) for k in ("id", "empresa", "titulo", "ubicacion", "modalidad", "nivel", "area", "salario",
-                                                     "anos_experiencia", "pide_ingles", "contratista", "publicada", "url")}
-                         | {"dias_publicada": v.dias, "habilidades": v.habilidades})
+                                                     "anos_experiencia", "pide_ingles", "contratista", "url")}
+                         | {"dias_publicada": v.dias, "habilidades": [h for h in v.habilidades if h != "Inglés"]})
         res: dict[str, Any] = {"vacantes": filas}
         if len(filas) > 1:
             comunes = set(filas[0]["habilidades"]).intersection(*[set(f["habilidades"]) for f in filas[1:]])
@@ -290,10 +411,12 @@ class Indice:
     def mercado(self, ciudad: str | None = None, empresas: list[str] | None = None, incluir_latam_remoto: bool = True,
                 refrescar: bool = False) -> dict[str, Any]:
         avisos = self.cargar(empresas, refrescar)
-        elegidas = {self._clave(e) for e in self._elegir(empresas)}
+        lista, desconocidas = self._elegir(empresas)
+        avisos += [f"'{x}' no está en la lista de empresas." for x in desconocidas]
+        elegidas = {self._clave(e) for e in lista}
         ciudad_n = normalizar_ciudad(ciudad) if ciudad else None
-        vs = [v for v in self.vacantes.values() if f"{v.empresa_slug.lower()}@{v.ats}" in elegidas and v.relevancia
-              and v.area != "no_tech" and (incluir_latam_remoto or v.relevancia == "colombia")
+        cand, ocultas = self._candidatas(elegidas, incluir_latam_remoto, True, None, False, None)
+        vs = [v for v in cand if not v.convocatoria_abierta
               and (not ciudad_n or ciudad_n in v.ciudades or (ciudad_n == "remoto" and v.modalidad == "remoto"))]
         n = len(vs) or 1
         hab = Counter(h for v in vs for h in v.habilidades if h != "Inglés")
@@ -307,10 +430,12 @@ class Indice:
             "habilidades_mas_pedidas": [{"habilidad": h, "porcentaje": round(100 * c / n)} for h, c in hab.most_common(15)],
             "piden_ingles_pct": round(100 * sum(v.pide_ingles for v in vs) / n),
             "publican_salario_pct": round(100 * sum(bool(v.salario) for v in vs) / n),
-            "contratista_pct": round(100 * sum(v.contratista for v in vs) / n),
             "datos_leidos": self.fechas(), "empresas_consultadas": len(elegidas),
-            "nota": "Cuenta solo las empresas de la lista curada de este MCP, no todo el mercado colombiano.",
+            "nota": f"Cuenta las vacantes tech de los últimos {DIAS_ANTIGUA} días de las empresas de la lista curada de este MCP, "
+                    "sin duplicados ni convocatorias abiertas. No es todo el mercado colombiano.",
         }
+        if ocultas:
+            res["no_contadas_por_antiguas"] = ocultas
         if avisos:
             res["avisos"] = avisos
         return res
