@@ -7,7 +7,7 @@ import json
 import sys
 from collections import Counter
 
-from .indice import Indice, exportar
+from .indice import Indice, exportar, exportar_web
 from .textos import AREA_NOMBRES
 
 MODALIDAD = {"remoto": "remoto", "hibrido": "híbrido", "presencial": "presencial", "sin_dato": ""}
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("verificar", help="Lee cada portal y dice cuántas vacantes trae")
     e = sub.add_parser("exportar", help="Guarda una instantánea normalizada en JSON")
     e.add_argument("--salida", default="vacantes.json")
+    e.add_argument("--web", help="Además, guarda aquí los datos para la página web (vacantes-web.json)")
     a = p.parse_args(argv)
     if not a.cmd:
         p.print_help()
@@ -94,6 +95,11 @@ def main(argv: list[str] | None = None) -> int:
         with open(a.salida, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False)
         print(f"{len(d['vacantes'])} vacantes guardadas en {a.salida}", file=sys.stderr)
+        if a.web:
+            w = exportar_web(i)
+            with open(a.web, "w", encoding="utf-8") as f:
+                json.dump(w, f, ensure_ascii=False, separators=(",", ":"))
+            print(f"{len(w['vacantes'])} vacantes para la web en {a.web}", file=sys.stderr)
         return 0
     return 0
 

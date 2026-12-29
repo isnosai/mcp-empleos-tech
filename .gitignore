@@ -7,3 +7,4 @@ build/
 *.egg-info/
 .DS_Store
 vacantes.json
+demo/vacantes-web.json

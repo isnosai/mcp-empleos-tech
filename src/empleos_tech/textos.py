@@ -157,7 +157,9 @@ AREA_NOMBRES = {
 
 _PRIORIDAD = ["seguridad", "devops_sre", "qa", "ia_ml", "datos", "movil", "fullstack", "frontend", "backend", "gestion_tech", "diseno", "producto", "ingenieria"]
 _RE_ROL_TECH = re.compile(r"engineer|ingenier|developer|desarrollador|programador|scientist|cientific|architect|arquitect|devops|\bsre\b|\bqa\b|\bqe\b|sdet|researcher|product manager|product owner|designer|disenador|analyst|analista|\bux\b")
-_RE_NO_TECH_FUERTE = re.compile(NO_TECH + r"|\bpeople\b|product marketing|creative director|sales development|controller|accounting|contabil|account manager")
+_RE_NO_TECH_FUERTE = re.compile(NO_TECH + r"|\bpeople\b|product marketing|creative director|sales development|controller|accounting|contabil|account manager|customer success|success manager|risk analyst|credit risk")
+_RE_ROL_TECH_DURO = re.compile(r"engineer|ingenier|developer|desarrollador|programador|scientist|cientific|architect|arquitect|devops|\bsre\b|sdet|designer|disenador|\bux\b|product manager|product owner|data analyst|analista de datos|bi analyst|product analyst")
+_RE_MODA_IA = re.compile(r"\(?\bai[- ](native|augmented|first|powered|enabled|focused)\b\)?")
 _RE_IA_FUERTE = re.compile(r"machine learning|\bml\b|mlops|\bllm|\bnlp\b|deep learning|computer vision|inteligencia artificial|artificial intelligence")
 AREAS_EXTRA = {
     "datos": r"|\bdata\w*|databricks|snowflake|analytics engineer|product analyst",
@@ -177,10 +179,10 @@ def limpiar_titulo(t: str) -> str:
 
 
 def area_de(titulo: str, departamento: str = "") -> str:
-    t = sin_tildes(limpiar_titulo(titulo))
+    t = _RE_MODA_IA.sub(" ", sin_tildes(limpiar_titulo(titulo)))
     d = sin_tildes(departamento)
     otra_ingenieria = re.search(r"industrial|civil|mecanic|mechanical|quimic|chemical|ambiental|electrica|electrical", t) and not re.search(r"software|data|datos|sistemas|systems|cloud|devops", t)
-    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH.search(t)) or otra_ingenieria or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
+    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH_DURO.search(t)) or otra_ingenieria or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
         return "no_tech"
     for clave in _PRIORIDAD:
         if _RE_AREAS[clave].search(t):
@@ -260,13 +262,13 @@ def pide_ingles(texto: str, idioma: str) -> bool:
 HABILIDADES: dict[str, list[str]] = {
     "Python": ["python"], "SQL": ["sql"], "Java": ["java(?!script)"], "JavaScript": ["javascript", r"\bjs\b"],
     "TypeScript": ["typescript", r"\bts\b"], "Go": ["golang", r"\bgo\b(?= ?(developer|engineer|lang|\)))"],
-    "Kotlin": ["kotlin"], "Swift": [r"\bswift\b"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "rails"],
+    "Kotlin": ["kotlin"], "Swift": [r"\bswift\b"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "ruby on rails"],
     "Scala": [r"\bscala\b"], "Rust": [r"\brust\b"], "C++": [r"c\+\+"], "Elixir": ["elixir"],
     "React": [r"\breact\b(?! native| to\b| quickly)", "react.js", "reactjs"], "React Native": ["react native"], "Angular": ["angular"],
     "Vue": [r"\bvue"], "Next.js": [r"next\.?js"], "Node.js": [r"node\.?js", r"\bnode\b"], "Flutter": ["flutter"],
     "Django": ["django"], "FastAPI": ["fastapi"], "Spring": [r"\bspring\b"],
     "AWS": [r"\baws\b", "amazon web services"], "GCP": [r"\bgcp\b", "google cloud"], "Azure": ["azure"],
-    "Docker": ["docker"], "Kubernetes": ["kubernetes", r"\bk8s\b"], "Terraform": ["terraform"], "CI/CD": [r"ci/cd", r"\bci\b", "github actions", "jenkins"],
+    "Docker": ["docker"], "Kubernetes": ["kubernetes", r"\bk8s\b"], "Terraform": ["terraform"], "CI/CD": [r"ci/cd", r"ci ?/ ?cd", "github actions", "jenkins", "gitlab ci", "circleci", "continuous integration", "integracion continua"],
     "Linux": ["linux"], "Git": [r"\bgit\b", "github", "gitlab"],
     "PostgreSQL": ["postgres"], "MySQL": ["mysql"], "MongoDB": ["mongo"], "Redis": ["redis"], "Kafka": ["kafka"],
     "GraphQL": ["graphql"], "Microservicios": ["microservic"],
@@ -274,7 +276,7 @@ HABILIDADES: dict[str, list[str]] = {
     "Databricks": ["databricks"], "BigQuery": ["bigquery"], "Redshift": ["redshift"], "Tableau": ["tableau"],
     "Power BI": ["power ?bi"], "Looker": ["looker"], "Excel": [r"\bexcel\b(?! in\b| at\b)"], "Pandas": ["pandas"],
     "PyTorch": ["pytorch"], "TensorFlow": ["tensorflow"], "scikit-learn": ["scikit", "sklearn"],
-    "LLMs": [r"\bllms?\b", "large language model", "genai", "generative ai", "ia generativa", "openai", "anthropic", "claude", r"\bgpt"],
+    "LLMs": [r"\bllms?\b", "large language model", "genai", "generative ai", "ia generativa", "openai", r"\banthropic\b", r"\bclaude\b", r"\bgpt"],
     "RAG": [r"\brag\b", r"retrieval[- ]augmented"], "LangChain": ["langchain", "langgraph"], "MLOps": ["mlops", "mlflow", "sagemaker", "vertex"],
     "Machine learning": ["machine learning", "aprendizaje automatico", r"\bml\b"], "Estadística": ["statistic", "estadistic"], "A/B testing": [r"a/b", "experimentation", "experimentacion"],
     "Figma": ["figma"], "Scrum/Agile": ["scrum", r"\bagile\b", r"\bagil(?:e|idad|es)?\b"], "Selenium/Cypress": ["selenium", "cypress", "playwright"],
@@ -364,6 +366,7 @@ def es_contratista(texto: str) -> bool:
 _NUM = r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d+)?\s?[kKmM]\b|\d{4,}"
 _MON = r"(?:US\$|USD|COP|\$)"
 _RE_SALARIO = re.compile(r"(?P<a>" + _MON + r"\s?(?:" + _NUM + r"))\s*(?:-|–|—|to|a|hasta)\s*(?P<b>" + _MON + r"?\s?(?:" + _NUM + r"))", re.IGNORECASE)
+_RE_SALARIO_SUFIJO = re.compile(r"(?P<a>(?:" + _NUM + r"))\s*(?:-|–|—|to|a|hasta)\s*(?P<b>(?:" + _NUM + r"))\s?(?:USD|COP)\b", re.IGNORECASE)
 _RE_SALARIO_UNO = re.compile(r"(?:" + _MON + r"\s?(?:" + _NUM + r")(?:\s?(?:COP|USD))?|(?:" + _NUM + r")\s?(?:COP|USD))", re.IGNORECASE)
 _RE_NO_ES_SALARIO = re.compile(r"revenue|funding|raised|bookings|budget|valuation|\barr\b|ventas|facturacion|ingresos|invest|inversion|loan|credito|prestamo|transaction|transacc|gmv|tpv|volume|valor de|users|usuarios|clients|clientes")
 _RE_PERIODO = re.compile(r"per month|a month|monthly|/ ?month|al mes|mensual|per year|a year|annual|anual|/ ?year|al ano|per hour|/ ?hour|por hora|hourly")
@@ -371,7 +374,8 @@ _RE_PALABRA_SALARIO = re.compile(r"salary|salario|compensation|compensacion|pay 
 
 
 def _periodo(t: str) -> str:
-    m = _RE_PERIODO.search(t)
+    t = re.sub(r"(annual|anual|yearly|monthly|mensual) bonus|bono (anual|mensual)|bonus (anual|annual)", " ", t)
+    m = _RE_PERIODO.search(t[:70])
     if not m:
         return ""
     p = m.group(0)
@@ -396,7 +400,7 @@ def salario_en_texto(texto: str) -> str | None:
     Descarta cifras de ingresos, rondas de inversión o préstamos. Devuelve un texto corto como '5,000 - 9,500 USD al mes'.
     """
     texto = texto or ""
-    for patron, es_rango in ((_RE_SALARIO, True), (_RE_SALARIO_UNO, False)):
+    for patron, es_rango in ((_RE_SALARIO, True), (_RE_SALARIO_SUFIJO, True), (_RE_SALARIO_UNO, False)):
         for m in patron.finditer(texto):
             antes = sin_tildes(texto[max(0, m.start() - 120): m.start()])
             despues = sin_tildes(texto[m.end(): m.end() + 120])
@@ -412,5 +416,9 @@ def salario_en_texto(texto: str) -> str | None:
                 continue  # 'M' solo como millones de pesos
             moneda = "" if re.search(r"cop|usd", sin_tildes(bruto)) else _moneda(sin_tildes(bruto) + " " + despues[:40] + " " + antes[-40:])
             periodo = _periodo(despues[:120])
+            if not periodo and "COP" in (bruto.upper() + " " + moneda):
+                cifras = [float(re.sub(r"[.,]", "", x)) for x in re.findall(r"\d[\d.,]*", bruto) if len(re.sub(r"[.,]", "", x)) >= 6]
+                if cifras and max(cifras) <= 60_000_000:
+                    periodo = "al mes"  # en Colombia los salarios en pesos se dicen por mes
             return " ".join(x for x in [bruto.replace("US$", "$"), moneda, periodo] if x)
     return None

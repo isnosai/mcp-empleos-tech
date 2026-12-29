@@ -16,7 +16,8 @@ def test_filtros(indice):
     indice.buscar = (lambda f: (lambda *a, **k: f(*a, **{"incluir_antiguas": True, **k})))(indice.buscar)
     assert [v["id"] for v in indice.buscar("data engineer")["vacantes"]][0] == "gh:acmeco:111"
     med = {v["id"]: v for v in indice.buscar(ciudad="medellin")["vacantes"]}
-    assert set(med) == {"lv:lumen:aaaa-1", "gh:acmeco:113", "ab:nubeco:ab-3"}  # Medellín + remotas
+    assert set(med) == {"lv:lumen:aaaa-1", "gh:acmeco:113", "ab:nubeco:ab-3", "wk:tropico:ABC123"}  # Medellín + remotas
+    assert list(med)[0] == "lv:lumen:aaaa-1"  # la de Medellín primero
     assert "coincide_por" not in med["lv:lumen:aaaa-1"] and med["gh:acmeco:113"]["coincide_por"] == "remoto desde cualquier ciudad"
     assert {v["id"] for v in indice.buscar(ciudad="Barranquilla", modalidad=["presencial", "hibrido"])["vacantes"]} == set()
     assert indice.buscar(ciudad="Colombia")["total"] == indice.buscar()["total"]
@@ -128,3 +129,9 @@ def test_cargas_simultaneas_leen_una_vez(empresas):
     [h.start() for h in hilos]
     [h.join() for h in hilos]
     assert sorted(llamadas) == sorted(e["slug"] for e in empresas["empresas"])
+
+
+def test_consulta_con_ciudad_y_habilidad(indice):
+    r = indice.buscar("python bogota", incluir_antiguas=True)
+    assert r["vacantes"][0]["id"] == "gh:acmeco:111"
+    assert indice.buscar("frontend", incluir_antiguas=True)["vacantes"][0]["id"] == "lv:lumen:aaaa-1"

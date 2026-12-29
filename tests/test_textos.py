@@ -60,3 +60,14 @@ def test_pais_en_titulo_y_salario_en_texto():
     assert salario_en_texto("the compensation range is $5,000 - $9,500 USD per month.") == "$5,000 - $9,500 USD al mes"
     assert salario_en_texto("Salario: COP 8.000.000 a COP 10.000.000 mensuales").startswith("COP 8.000.000 a COP 10.000.000")
     assert salario_en_texto("We raised $20M - $30M in funding") is None
+
+
+def test_ronda_dos():
+    from empleos_tech.textos import area_de, habilidades_en, salario_en_texto
+    assert salario_en_texto("Salary of COP 6,000,000 + annual bonus") == "COP 6,000,000 al mes"
+    assert salario_en_texto("Compensation: 4k-6k USD per month") == "4k-6k USD al mes"
+    assert area_de("QA, Customer Success Manager") == "no_tech"
+    assert area_de("Controllership Analyst (Special Cases, Data)") == "no_tech"
+    assert area_de("Senior Software Engineer (AI-Native)") == "ingenieria"
+    assert habilidades_en("payment rails and guardrails, philanthropic work at CI&T") == []
+    assert {"Ruby", "CI/CD"} <= set(habilidades_en("Ruby on Rails, GitLab CI"))

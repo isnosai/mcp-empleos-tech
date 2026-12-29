@@ -111,6 +111,25 @@ def exportar(indice: "Indice", max_desc: int = 0) -> dict[str, Any]:
             "empresas": empresas, "vacantes": sorted(vacantes, key=lambda x: x["id"])}
 
 
+def exportar_web(indice: "Indice") -> dict[str, Any]:
+    """Datos para la página: solo vacantes tech recientes, sin duplicados ni descripciones, más el resumen del mercado."""
+    from datetime import datetime, timezone
+    elegidas = {Indice._clave(e) for e in indice.empresas.values()}
+    cand, _ = indice._candidatas(elegidas, True, True, None, False, None)
+    vacantes = []
+    for v in sorted(cand, key=lambda x: (x.dias if x.dias is not None else 9999, x.empresa)):
+        if v.convocatoria_abierta:
+            continue
+        r = v.resumen()
+        r["ciudades"] = v.ciudades
+        r["remoto_latam"] = v.relevancia == "latam_remoto"
+        r["fecha"] = (v.publicada or "")[:10] or None
+        vacantes.append(r)
+    m = indice.mercado()
+    return {"generado": datetime.now(timezone.utc).isoformat(), "empresas": len(indice.empresas),
+            "empresas_con_vacantes": len({v["empresa"] for v in vacantes}), "mercado": m, "vacantes": vacantes}
+
+
 def fuente_por_defecto():
     local = os.environ.get("EMPLEOS_TECH_DATOS_LOCALES")
     if local:
@@ -153,9 +172,17 @@ def _titulo_base(t: str) -> str:
     return re.sub(r"[^a-z0-9+#]+", " ", base).strip()
 
 
-def _terminos(consulta: str) -> tuple[list[list[str]], list[str]]:
-    """Separa la consulta en términos (cada uno con sus traducciones) y modalidades pedidas en palabras."""
-    grupos, modalidades = [], []
+AREA_DE_PALABRA = {
+    "backend": "backend", "back": "backend", "frontend": "frontend", "front": "frontend", "fullstack": "fullstack",
+    "android": "movil", "ios": "movil", "mobile": "movil", "movil": "movil", "ux": "diseno", "ui": "diseno", "diseno": "diseno",
+    "design": "diseno", "devops": "devops_sre", "sre": "devops_sre", "cloud": "devops_sre", "qa": "qa", "seguridad": "seguridad",
+    "security": "seguridad", "data": "datos", "datos": "datos", "ml": "ia_ml", "ia": "ia_ml", "ai": "ia_ml", "producto": "producto",
+}
+
+
+def _terminos(consulta: str) -> tuple[list[list[str]], list[str], str | None]:
+    """Separa la consulta en términos (cada uno con sus traducciones), modalidades y una ciudad dichas en palabras."""
+    grupos, modalidades, ciudad = [], [], None
     for t in re.split(r"[\s,;/]+", sin_tildes(consulta)):
         t = t.strip(".()")
         if not t or t in STOPWORDS:
@@ -163,10 +190,14 @@ def _terminos(consulta: str) -> tuple[list[list[str]], list[str]]:
         if t in PALABRAS_MODALIDAD:
             modalidades.append(PALABRAS_MODALIDAD[t])
             continue
+        c = normalizar_ciudad(t)
+        if c and c != "remoto":
+            ciudad = c
+            continue
         if len(t) < 2 and t not in ("c", "r"):
             continue
         grupos.append(SINONIMOS.get(t, [t]))
-    return grupos, modalidades
+    return grupos, modalidades, ciudad
 
 
 class Indice:
@@ -294,7 +325,9 @@ class Indice:
         for x in desconocidas:
             avisos.append(f"'{x}' no está en la lista de empresas de este MCP (mira listar_empresas). No significa que no tenga vacantes.")
         elegidas = {self._clave(e) for e in lista}
-        grupos, modalidades_texto = _terminos(consulta)
+        grupos, modalidades_texto, ciudad_texto = _terminos(consulta)
+        if ciudad_texto and not ciudad:
+            ciudad = ciudad_texto
         modalidad = list(modalidad or []) + [m for m in modalidades_texto if m not in (modalidad or [])]
         hab_buscadas = [normalizar_habilidad(h) for h in habilidades or []]
         ciudad_n = None
@@ -323,7 +356,7 @@ class Indice:
             if ciudad_n:
                 if ciudad_n in v.ciudades:
                     return ""
-                if v.modalidad == "remoto" and (not v.ciudades or v.relevancia == "latam_remoto"):
+                if v.modalidad == "remoto":
                     return "remoto desde cualquier ciudad"
                 return None
             return ""
@@ -333,11 +366,16 @@ class Indice:
             if grupos:
                 titulo, depto = sin_tildes(v.titulo), sin_tildes(v.departamento)
                 desc = sin_tildes(v.descripcion[:8000]) if en_descripcion else ""
+                habs = {sin_tildes(h) for h in v.habilidades}
                 for alternativas in grupos:
                     if any(_coincide(titulo, t) for t in alternativas):
                         p += 5
                     elif any(_coincide(depto, t) for t in alternativas):
                         p += 2
+                    elif any(AREA_DE_PALABRA.get(t) == v.area for t in alternativas):
+                        p += 2
+                    elif any(sin_tildes(normalizar_habilidad(t)) in habs for t in alternativas):
+                        p += 1.5
                     elif en_descripcion and any(_coincide(desc, t) for t in alternativas):
                         p += 1
                     else:
@@ -361,6 +399,8 @@ class Indice:
                     continue
                 p = puntaje(v, en_descripcion)
                 if p is not None:
+                    if ciudad_n and ciudad_n != "remoto" and not motivo:
+                        p += 2  # está en la ciudad pedida: va antes que las remotas
                     res.append((p, v, motivo))
             return res
 
