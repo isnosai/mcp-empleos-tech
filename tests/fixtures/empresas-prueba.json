@@ -1,0 +1,50 @@
+{
+ "aviso": "Empresas ficticias para pruebas.",
+ "empresas": [
+  {
+   "nombre": "Acme Co",
+   "ats": "greenhouse",
+   "slug": "acmeco",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": true
+  },
+  {
+   "nombre": "Lumen",
+   "ats": "lever",
+   "slug": "lumen",
+   "ciudades": [
+    "Medellín"
+   ],
+   "remoto_latam": false
+  },
+  {
+   "nombre": "Nube Co",
+   "ats": "ashby",
+   "slug": "nubeco",
+   "ciudades": [
+    "Bogotá",
+    "Cali"
+   ],
+   "remoto_latam": true
+  },
+  {
+   "nombre": "Trópico Labs",
+   "ats": "workable",
+   "slug": "tropico",
+   "ciudades": [
+    "Barranquilla"
+   ],
+   "remoto_latam": true
+  },
+  {
+   "nombre": "Caída SA",
+   "ats": "lever",
+   "slug": "caida",
+   "ciudades": [],
+   "remoto_latam": false
+  }
+ ],
+ "no_soportadas": []
+}

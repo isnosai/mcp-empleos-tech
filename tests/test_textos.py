@@ -1,0 +1,49 @@
+from empleos_tech.textos import (
+    anos_experiencia, area_de, ciudades_en, html_a_texto, idioma_de, modalidad_de, nivel_de, normalizar_habilidad,
+    relevancia_colombia, requisitos_de,
+)
+
+
+def test_ciudades_y_relevancia():
+    assert ciudades_en("Bogota D.C. / DC / Colombia; Mexico City") == ["Bogotá"]
+    assert ciudades_en("Medellin, Antioquia") == ["Medellín"]
+    assert ciudades_en("San Diego, California") == []
+    assert ciudades_en("Yerevan, Armenia") == []
+    assert relevancia_colombia(["Remote - LATAM"])[0] == "latam_remoto"
+    assert relevancia_colombia(["Remote"], ["CO"])[0] == "colombia"
+    assert relevancia_colombia(["Mexico City"], ["MX"])[0] is None
+    assert relevancia_colombia(["US (Remote)"])[0] is None
+    assert relevancia_colombia(["Pereira, Risaralda"]) == ("colombia", ["Pereira"])
+
+
+def test_area_y_nivel():
+    assert area_de("Senior Data Engineer") == "datos"
+    assert area_de("Machine Learning Engineer") == "ia_ml"
+    assert area_de("Account Executive") == "no_tech"
+    assert area_de("Sales Engineer") == "no_tech"
+    assert area_de("Desarrollador(a) Frontend Semi Senior") == "frontend"
+    assert area_de("Product Manager, Pagos") == "producto"
+    assert area_de("Site Reliability Engineer") == "devops_sre"
+    assert area_de("Product Designer") == "diseno"
+    assert nivel_de("Desarrollador Semi Senior") == "semi_senior"
+    assert nivel_de("Sr. Backend Engineer") == "senior"
+    assert nivel_de("Staff Engineer") == "lider"
+    assert nivel_de("Engineering Manager") == "gerencia"
+    assert nivel_de("Practicante de datos") == "practicante"
+    assert nivel_de("Backend Engineer") is None
+
+
+def test_modalidad_idioma_y_textos():
+    assert modalidad_de("Hybrid", []) == "hibrido"
+    assert modalidad_de(None, ["Backend Engineer (Remote, LATAM)"]) == "remoto"
+    assert modalidad_de("unspecified", ["Bogotá"]) == "sin_dato"
+    assert idioma_de("We are looking for an engineer with experience in the cloud and you will") == "en"
+    assert idioma_de("Buscamos una persona con experiencia en la nube para el equipo de datos") == "es"
+    assert html_a_texto("&lt;p&gt;Hola &amp;amp; chao&lt;/p&gt;") == "Hola & chao"
+    assert anos_experiencia("3+ years of experience; ideally 5 years") == 3
+    assert anos_experiencia("Mínimo 2 años de experiencia") == 2
+    assert normalizar_habilidad("postgres") == "PostgreSQL"
+    assert normalizar_habilidad("Inglés B2") == "Inglés"
+    assert normalizar_habilidad("k8s") == "Kubernetes"
+    reqs = requisitos_de("About\nRequirements\n- 5+ years of experience with Python\n- Experience with Airflow and dbt\nBenefits:\nGym")
+    assert reqs[0].startswith("5+ years")

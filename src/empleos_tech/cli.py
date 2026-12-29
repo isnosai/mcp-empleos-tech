@@ -1,0 +1,106 @@
+"""Uso en la terminal, sin cliente MCP: buscar, ver el mercado, verificar portales y exportar."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+
+from .indice import Indice, exportar
+from .textos import AREA_NOMBRES
+
+MODALIDAD = {"remoto": "remoto", "hibrido": "híbrido", "presencial": "presencial", "sin_dato": ""}
+
+
+def _linea(v: dict) -> str:
+    lugar = ", ".join(v["ciudades"]) or ("remoto LATAM" if v["relevancia"] == "latam_remoto" else "Colombia")
+    mod = MODALIDAD.get(v["modalidad"], "")
+    dias = ""
+    if v.get("publicada"):
+        from .fuentes import Vacante
+        d = Vacante(**{**{k: None for k in Vacante.__dataclass_fields__}, "publicada": v["publicada"]}).dias
+        dias = "hoy" if d == 0 else f"hace {d} d" if d is not None else ""
+    partes = [f"{v['titulo']} · {v['empresa']}", lugar + (f" ({mod})" if mod and mod not in lugar else "")]
+    if v.get("salario"):
+        partes.append(v["salario"])
+    if dias:
+        partes.append(dias)
+    return " — ".join(partes) + f"\n    {v['url']}"
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="empleos-tech-demo", description="Vacantes tech en Colombia desde los portales públicos de las empresas.")
+    sub = p.add_subparsers(dest="cmd")
+    b = sub.add_parser("buscar", help="Buscar vacantes")
+    b.add_argument("consulta", nargs="?", default="")
+    b.add_argument("--ciudad")
+    b.add_argument("--modalidad", nargs="*")
+    b.add_argument("--area", nargs="*")
+    b.add_argument("--nivel", nargs="*")
+    b.add_argument("--empresa", nargs="*")
+    b.add_argument("--habilidad", nargs="*")
+    b.add_argument("--dias", type=int)
+    b.add_argument("--solo-colombia", action="store_true", help="Sin vacantes remotas LATAM que no nombran Colombia")
+    b.add_argument("--con-salario", action="store_true")
+    b.add_argument("--antiguas", action="store_true", help="Incluir vacantes de hace más de 90 días")
+    b.add_argument("--limite", type=int, default=10)
+    b.add_argument("--json", action="store_true")
+    m = sub.add_parser("mercado", help="Resumen del mercado tech de hoy")
+    m.add_argument("--ciudad")
+    m.add_argument("--json", action="store_true")
+    sub.add_parser("verificar", help="Lee cada portal y dice cuántas vacantes trae")
+    e = sub.add_parser("exportar", help="Guarda una instantánea normalizada en JSON")
+    e.add_argument("--salida", default="vacantes.json")
+    a = p.parse_args(argv)
+    if not a.cmd:
+        p.print_help()
+        return 0
+    i = Indice()
+    if a.cmd == "buscar":
+        r = i.buscar(a.consulta, a.ciudad, a.modalidad, a.area, a.nivel, a.empresa, a.habilidad, a.dias, not a.solo_colombia,
+                     True, a.con_salario, False, a.limite, incluir_antiguas=a.antiguas)
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+            return 0
+        print(f"{r['total']} vacantes en {r['empresas_consultadas']} empresas. Mostrando {r['mostrando']}:\n")
+        for n, v in enumerate(r["vacantes"], 1):
+            print(f"{n:>2}. {_linea(v)}")
+        for av in r.get("avisos", [])[:5]:
+            print("· " + av)
+        if len(r.get("avisos", [])) > 5:
+            print(f"· y {len(r['avisos']) - 5} portales más no respondieron")
+        return 0
+    if a.cmd == "mercado":
+        r = i.mercado(a.ciudad)
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+            return 0
+        print(f"{r['vacantes_tech']} vacantes tech en {r['empresas_consultadas']} empresas\n")
+        print("Por área:      " + ", ".join(f"{k} {v}" for k, v in list(r["por_area"].items())[:6]))
+        print("Por modalidad: " + ", ".join(f"{MODALIDAD.get(k) or 'sin dato'} {v}" for k, v in r["por_modalidad"].items()))
+        print("Por ciudad:    " + ", ".join(f"{k} {v}" for k, v in list(r["por_ciudad"].items())[:6]))
+        print("Lo más pedido: " + ", ".join(f"{h['habilidad']} {h['porcentaje']}%" for h in r["habilidades_mas_pedidas"][:8]))
+        print(f"Piden inglés: {r['piden_ingles_pct']}% · Publican salario: {r['publican_salario_pct']}%")
+        return 0
+    if a.cmd == "verificar":
+        avisos = i.cargar()
+        por_emp = Counter((v.ats, v.empresa_slug) for v in i.vacantes.values() if v.relevancia and v.area != "no_tech")
+        for e in sorted(i.empresas.values(), key=lambda x: x["nombre"].lower()):
+            st = i.estado.get(Indice._clave(e), {})
+            estado = f"ERROR {st['error']}" if st.get("error") else f"{st.get('vacantes', 0)} vacantes, {por_emp[(e['ats'], e['slug'])]} tech en Colombia/LATAM"
+            print(f"{e['ats']:<10} {e['slug']:<18} {estado}")
+        print(f"\n{len(i.empresas) - len(avisos)} de {len(i.empresas)} portales respondieron")
+        return 1 if len(avisos) > len(i.empresas) // 2 else 0
+    if a.cmd == "exportar":
+        i.cargar()
+        d = exportar(i)
+        with open(a.salida, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+        print(f"{len(d['vacantes'])} vacantes guardadas en {a.salida}", file=sys.stderr)
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

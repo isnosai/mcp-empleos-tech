@@ -1,0 +1,44 @@
+# Lee en vivo los portales de todas las empresas de la lista y guarda una instantánea en la rama `datos`.
+# Se corre a mano (Actions → vivo → Run workflow). Para que corra cada día, quita el comentario de `schedule`.
+name: vivo
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 11 * * *"   # 6 a. m. en Bogotá
+permissions:
+  contents: write
+concurrency: vivo
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - name: Verificar portales
+        run: |
+          empleos-tech-demo verificar | tee verificacion.txt
+          resumen=$(tail -1 verificacion.txt)
+          echo "::notice title=portales::$resumen"
+          grep ERROR verificacion.txt | head -8 | while read -r l; do echo "::warning title=portal::$l"; done
+      - name: Exportar instantánea y resumen
+        run: |
+          empleos-tech-demo exportar --salida vacantes.json
+          empleos-tech-demo mercado | tee mercado.txt
+          empleos-tech-demo buscar "data" --limite 5 | tee busqueda.txt
+          echo "::notice title=mercado::$(head -1 mercado.txt)"
+          { echo '## Verificación'; echo '```'; cat verificacion.txt; echo '```'; echo '## Mercado'; echo '```'; cat mercado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar en la rama datos
+        run: |
+          mkdir -p /tmp/datos && cp vacantes.json verificacion.txt mercado.txt busqueda.txt /tmp/datos/
+          git config user.name "isnos-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin datos || true
+          if git rev-parse --verify origin/datos >/dev/null 2>&1; then git checkout -B datos origin/datos; else git checkout --orphan datos && git rm -rqf .; fi
+          cp /tmp/datos/* .
+          git add vacantes.json verificacion.txt mercado.txt busqueda.txt
+          git commit -m "Instantánea $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push origin datos

@@ -1,0 +1,388 @@
+{
+ "aviso": "Lista curada a mano de empresas con vacantes tech en Colombia o remotas para LATAM, en sus portales públicos de empleo. 'verificada' es la fecha en que se confirmó el portal. Si una empresa pide salir de la lista, se quita.",
+ "empresas": [
+  {
+   "nombre": "Addi",
+   "ats": "ashby",
+   "slug": "addi",
+   "ciudades": [
+    "Bogotá",
+    "Medellín",
+    "Cali"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-22"
+  },
+  {
+   "nombre": "Azumo",
+   "ats": "workable",
+   "slug": "azumo",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-12-26"
+  },
+  {
+   "nombre": "Caseware",
+   "ats": "lever",
+   "slug": "caseware",
+   "ciudades": [
+    "Bogotá",
+    "Medellín"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-27"
+  },
+  {
+   "nombre": "CI&T",
+   "ats": "lever",
+   "slug": "ciandt",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-27"
+  },
+  {
+   "nombre": "Clara",
+   "ats": "greenhouse",
+   "slug": "clara",
+   "ciudades": [
+    "Bogotá",
+    "Cali"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-12-25"
+  },
+  {
+   "nombre": "CloudKitchens (CSS)",
+   "ats": "greenhouse",
+   "slug": "css",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-22"
+  },
+  {
+   "nombre": "Cobre",
+   "ats": "greenhouse",
+   "slug": "cobre",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-10-05"
+  },
+  {
+   "nombre": "Coderio",
+   "ats": "lever",
+   "slug": "coderio",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-12-24"
+  },
+  {
+   "nombre": "Cuesta Partners",
+   "ats": "ashby",
+   "slug": "cuesta-partners",
+   "ciudades": [
+    "Bogotá",
+    "Barranquilla",
+    "Medellín",
+    "Cali"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-12-14"
+  },
+  {
+   "nombre": "DEUNA",
+   "ats": "lever",
+   "slug": "deuna",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-19"
+  },
+  {
+   "nombre": "Dev.Pro",
+   "ats": "workable",
+   "slug": "devpro",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-28"
+  },
+  {
+   "nombre": "Factored",
+   "ats": "greenhouse",
+   "slug": "factored",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-10-03"
+  },
+  {
+   "nombre": "FrontLobby",
+   "ats": "workable",
+   "slug": "front-lobby",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "2026-10-01"
+  },
+  {
+   "nombre": "Gorilla Logic",
+   "ats": "lever",
+   "slug": "gorillalogic",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "desconocid"
+  },
+  {
+   "nombre": "Jeeves",
+   "ats": "lever",
+   "slug": "tryjeeves",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-28"
+  },
+  {
+   "nombre": "La Haus",
+   "ats": "lever",
+   "slug": "lahaus",
+   "ciudades": [
+    "Bogotá",
+    "Medellín"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-10-18"
+  },
+  {
+   "nombre": "LawnStarter",
+   "ats": "workable",
+   "slug": "lawnstarter",
+   "ciudades": [
+    "Bogotá",
+    "Medellín",
+    "Cali",
+    "Barranquilla",
+    "Bucaramanga"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-26"
+  },
+  {
+   "nombre": "Loka",
+   "ats": "greenhouse",
+   "slug": "lokainc",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-10-20"
+  },
+  {
+   "nombre": "Nimble Gravity",
+   "ats": "greenhouse",
+   "slug": "nimblegravity",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-10-18"
+  },
+  {
+   "nombre": "Noto",
+   "ats": "ashby",
+   "slug": "noto",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-25"
+  },
+  {
+   "nombre": "Nubank",
+   "ats": "ashby",
+   "slug": "nubank",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-15"
+  },
+  {
+   "nombre": "Otter",
+   "ats": "greenhouse",
+   "slug": "otter",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-02"
+  },
+  {
+   "nombre": "Owner.com",
+   "ats": "ashby",
+   "slug": "owner",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "2026-12-28"
+  },
+  {
+   "nombre": "Plata",
+   "ats": "greenhouse",
+   "slug": "platacard",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "2026-12-14"
+  },
+  {
+   "nombre": "Provectus",
+   "ats": "lever",
+   "slug": "provectus",
+   "ciudades": [
+    "Medellín",
+    "Bogotá",
+    "Cali",
+    "Bucaramanga"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-23"
+  },
+  {
+   "nombre": "Redbee",
+   "ats": "lever",
+   "slug": "redbee",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-14"
+  },
+  {
+   "nombre": "Sezzle",
+   "ats": "greenhouse",
+   "slug": "sezzle",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-10-03"
+  },
+  {
+   "nombre": "Simetrik",
+   "ats": "ashby",
+   "slug": "simetrik",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-12-11"
+  },
+  {
+   "nombre": "Snappr",
+   "ats": "lever",
+   "slug": "snappr",
+   "ciudades": [
+    "Medellín"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-10"
+  },
+  {
+   "nombre": "Source Meridian",
+   "ats": "greenhouse",
+   "slug": "sourcemeridian",
+   "ciudades": [
+    "Medellín"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-11-05"
+  },
+  {
+   "nombre": "Truelogic",
+   "ats": "ashby",
+   "slug": "truelogic",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-12-26"
+  },
+  {
+   "nombre": "Veritran",
+   "ats": "lever",
+   "slug": "veritran",
+   "ciudades": [
+    "Pereira"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-16"
+  },
+  {
+   "nombre": "VTEX",
+   "ats": "greenhouse",
+   "slug": "vtex",
+   "ciudades": [
+    "Medellín"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-10-24"
+  },
+  {
+   "nombre": "Whop",
+   "ats": "ashby",
+   "slug": "whop",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "2026-12-17"
+  },
+  {
+   "nombre": "Yuno",
+   "ats": "lever",
+   "slug": "yuno",
+   "ciudades": [],
+   "remoto_latam": false,
+   "verificada": "2026-12-28"
+  }
+ ],
+ "no_soportadas": [
+  {
+   "nombre": "EPAM",
+   "sistema": "portal propio (careers.epam.com)"
+  },
+  {
+   "nombre": "Globant",
+   "sistema": "portal propio (career.globant.com)"
+  },
+  {
+   "nombre": "Mercado Libre",
+   "sistema": "portal propio (careers-meli.mercadolibre.com); sistema subyacente no identificado"
+  },
+  {
+   "nombre": "Kushki",
+   "sistema": "página propia de 'work with us'; sistema subyacente no identificado (jobs.lever.co/kushki no existe)"
+  },
+  {
+   "nombre": "Leantech",
+   "sistema": "Jobvite"
+  },
+  {
+   "nombre": "Citi",
+   "sistema": "portal propio (jobs.citi.com)"
+  },
+  {
+   "nombre": "Slalom",
+   "sistema": "portal propio (jobs.slalom.com)"
+  },
+  {
+   "nombre": "TTEC",
+   "sistema": "portal propio (ttecjobs.com)"
+  },
+  {
+   "nombre": "Endava",
+   "sistema": "SmartRecruiters (su API pide credenciales; fuera de esta versión)"
+  },
+  {
+   "nombre": "Applaudo Studios",
+   "sistema": "SmartRecruiters (su API pide credenciales; fuera de esta versión)"
+  }
+ ]
+}

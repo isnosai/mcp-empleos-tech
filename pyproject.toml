@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "isnos-mcp-empleos-tech"
+version = "0.1.0"
+description = "MCP server that finds tech jobs in Colombia from companies' own public job boards (Greenhouse, Lever, Ashby, Workable) and helps prepare applications."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Isnos AI" }]
+keywords = ["mcp", "model-context-protocol", "colombia", "jobs", "empleo", "greenhouse", "lever", "ashby", "claude"]
+dependencies = ["mcp>=1.30,<3"]
+
+[project.urls]
+Repository = "https://github.com/isnosai/mcp-empleos-tech"
+
+[project.scripts]
+empleos-tech = "empleos_tech.server:main"
+isnos-mcp-empleos-tech = "empleos_tech.server:main"
+empleos-tech-demo = "empleos_tech.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/empleos_tech"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
