@@ -1,0 +1,24 @@
+ashby      truelogic               32 tech Colombia de   60  Bogotá
+ashby      skydropx                 9 tech Colombia de   30  Bogotá
+lever      airtm                    5 tech Colombia de    7  
+greenhouse wizeline                 3 tech Colombia de   29  
+greenhouse hugeinc                  3 tech Colombia de   15  
+greenhouse cabify                   1 tech Colombia de   25  Bogotá
+greenhouse vtex                     1 tech Colombia de   33  Medellín
+lever      despegar                 1 tech Colombia de   96  Bogotá
+greenhouse bold                     0 tech Colombia de    1  
+greenhouse laika                    0 tech Colombia de    1  
+greenhouse payoneer                 0 tech Colombia de  105  
+greenhouse turing                   0 tech Colombia de   31  
+greenhouse gympass                  0 tech Colombia de   67  
+lever      kavak                    0 tech Colombia de    5  
+lever      xepelin                  0 tech Colombia de   12  
+lever      fintual                  0 tech Colombia de    4  
+lever      applydigital             0 tech Colombia de   11  
+lever      toptal                   0 tech Colombia de   11  
+ashby      thoughtworks             0 tech Colombia de   45  
+ashby      oyster                   0 tech Colombia de   15  
+ashby      jobber                   0 tech Colombia de   45  
+ashby      valid                    0 tech Colombia de    9  
+ashby      tyba                     0 tech Colombia de    3  
+workable   platzi                   0 tech Colombia de    2  

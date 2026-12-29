@@ -1,0 +1,254 @@
+[
+ {
+  "nombre": "Truelogic",
+  "ats": "ashby",
+  "slug": "truelogic",
+  "total": 60,
+  "tech_colombia": 32,
+  "ciudades": [
+   "Bogotá"
+  ],
+  "ejemplos": [
+   "Senior Front-end Engineer - Open Application",
+   "Senior Back-end Engineer – Open Application",
+   "DevOps Engineer - Open Application"
+  ]
+ },
+ {
+  "nombre": "Skydropx",
+  "ats": "ashby",
+  "slug": "skydropx",
+  "total": 30,
+  "tech_colombia": 9,
+  "ciudades": [
+   "Bogotá"
+  ],
+  "ejemplos": [
+   "Practicante Técnico/Tecnólogo",
+   "Desarrollador de Automatizaciones Jr",
+   "DevOps Engineer"
+  ]
+ },
+ {
+  "nombre": "Airtm",
+  "ats": "lever",
+  "slug": "airtm",
+  "total": 7,
+  "tech_colombia": 5,
+  "ciudades": [],
+  "ejemplos": [
+   "AI Data Scientist",
+   "Infrastructure Engineer",
+   "Senior QA Engineer"
+  ]
+ },
+ {
+  "nombre": "Wizeline",
+  "ats": "greenhouse",
+  "slug": "wizeline",
+  "total": 29,
+  "tech_colombia": 3,
+  "ciudades": [],
+  "ejemplos": [
+   "Data Scientist",
+   "Fullstack Software Engineer - React & Node",
+   "Site Reliability Engineer/DevOps (AWS)"
+  ]
+ },
+ {
+  "nombre": "Hugeinc",
+  "ats": "greenhouse",
+  "slug": "hugeinc",
+  "total": 15,
+  "tech_colombia": 3,
+  "ciudades": [],
+  "ejemplos": [
+   "Solutions Architect",
+   "Solutions Architect",
+   "Visual Design Lead"
+  ]
+ },
+ {
+  "nombre": "Cabify",
+  "ats": "greenhouse",
+  "slug": "cabify",
+  "total": 25,
+  "tech_colombia": 1,
+  "ciudades": [
+   "Bogotá"
+  ],
+  "ejemplos": [
+   "Practicante de Ingeniería Industrial – Operaciones y Customer Support"
+  ]
+ },
+ {
+  "nombre": "Vtex",
+  "ats": "greenhouse",
+  "slug": "vtex",
+  "total": 33,
+  "tech_colombia": 1,
+  "ciudades": [
+   "Medellín"
+  ],
+  "ejemplos": [
+   "Solution Engineer Medellín"
+  ]
+ },
+ {
+  "nombre": "Despegar",
+  "ats": "lever",
+  "slug": "despegar",
+  "total": 96,
+  "tech_colombia": 1,
+  "ciudades": [
+   "Bogotá"
+  ],
+  "ejemplos": [
+   "Ssr Trainer Assistant - (Data Analyst)"
+  ]
+ },
+ {
+  "nombre": "Bold",
+  "ats": "greenhouse",
+  "slug": "bold",
+  "total": 1,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Laika",
+  "ats": "greenhouse",
+  "slug": "laika",
+  "total": 1,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Payoneer",
+  "ats": "greenhouse",
+  "slug": "payoneer",
+  "total": 105,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Turing",
+  "ats": "greenhouse",
+  "slug": "turing",
+  "total": 31,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Gympass",
+  "ats": "greenhouse",
+  "slug": "gympass",
+  "total": 67,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Kavak",
+  "ats": "lever",
+  "slug": "kavak",
+  "total": 5,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Xepelin",
+  "ats": "lever",
+  "slug": "xepelin",
+  "total": 12,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Fintual",
+  "ats": "lever",
+  "slug": "fintual",
+  "total": 4,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Apply Digital",
+  "ats": "lever",
+  "slug": "applydigital",
+  "total": 11,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Toptal",
+  "ats": "lever",
+  "slug": "toptal",
+  "total": 11,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Thoughtworks",
+  "ats": "ashby",
+  "slug": "thoughtworks",
+  "total": 45,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Oyster",
+  "ats": "ashby",
+  "slug": "oyster",
+  "total": 15,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Jobber",
+  "ats": "ashby",
+  "slug": "jobber",
+  "total": 45,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Valid",
+  "ats": "ashby",
+  "slug": "valid",
+  "total": 9,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Tyba",
+  "ats": "ashby",
+  "slug": "tyba",
+  "total": 3,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ },
+ {
+  "nombre": "Platzi",
+  "ats": "workable",
+  "slug": "platzi",
+  "total": 2,
+  "tech_colombia": 0,
+  "ciudades": [],
+  "ejemplos": []
+ }
+]

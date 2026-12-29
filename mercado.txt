@@ -1,0 +1,7 @@
+112 vacantes tech en 40 empresas
+
+Por área:      Datos y analítica 25, Ingeniería (general) 13, Diseño y UX 11, DevOps, SRE y nube 9, IA y machine learning 9, Liderazgo técnico 8
+Por modalidad: remoto 68, sin dato 24, híbrido 18, presencial 2
+Por ciudad:    Bogotá 65, Colombia, sin ciudad 29, remoto LATAM 12, Medellín 10, Cali 3, Bucaramanga 1
+Lo más pedido: Python 46%, SQL 46%, LLMs 45%, CI/CD 43%, AWS 40%, Git 30%, TypeScript 26%, Azure 21%
+Piden inglés: 95% · Publican salario: 10%
