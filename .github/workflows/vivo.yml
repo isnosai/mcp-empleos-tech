@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: pip install -e .
@@ -33,7 +33,7 @@ jobs:
           { echo '## Verificación'; echo '```'; cat verificacion.txt; echo '```'; echo '## Mercado'; echo '```'; cat mercado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar en la rama datos
         run: |
-          mkdir -p /tmp/datos && cp vacantes.json verificacion.txt mercado.txt busqueda.txt /tmp/datos/
+          mkdir -p /tmp/datos && mv vacantes.json verificacion.txt mercado.txt busqueda.txt /tmp/datos/
           git config user.name "isnos-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin datos || true

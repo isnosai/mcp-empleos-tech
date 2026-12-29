@@ -133,14 +133,6 @@
    "verificada": "2026-10-01"
   },
   {
-   "nombre": "Gorilla Logic",
-   "ats": "lever",
-   "slug": "gorillalogic",
-   "ciudades": [],
-   "remoto_latam": false,
-   "verificada": "desconocid"
-  },
-  {
    "nombre": "Jeeves",
    "ats": "lever",
    "slug": "tryjeeves",
@@ -149,17 +141,6 @@
    ],
    "remoto_latam": false,
    "verificada": "2026-12-28"
-  },
-  {
-   "nombre": "La Haus",
-   "ats": "lever",
-   "slug": "lahaus",
-   "ciudades": [
-    "Bogotá",
-    "Medellín"
-   ],
-   "remoto_latam": false,
-   "verificada": "2026-10-18"
   },
   {
    "nombre": "LawnStarter",
@@ -383,6 +364,14 @@
   {
    "nombre": "Applaudo Studios",
    "sistema": "SmartRecruiters (su API pide credenciales; fuera de esta versión)"
+  },
+  {
+   "nombre": "Gorilla Logic",
+   "sistema": "su portal de Lever ya no responde (dic. 2026)"
+  },
+  {
+   "nombre": "La Haus",
+   "sistema": "su portal de Lever ya no responde (dic. 2026)"
   }
  ]
 }
