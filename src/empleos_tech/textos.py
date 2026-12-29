@@ -145,7 +145,7 @@ AREAS = {
     "gestion_tech": r"engineering manager|gerente de ingenieria|head of engineering|vp of engineering|\bcto\b|director of engineering|tech lead|lider tecnico|technical lead|delivery manager|scrum master|agile coach|technical program|architect|arquitect",
     "ingenieria": r"engineer|ingenier|developer|desarrollador|programador|software|\bdev\b|\bsde\b|tech\b|tecnolog",
 }
-NO_TECH = r"sales|ventas|account executive|\bsdr\b|\bbdr\b|marketing|growth marketer|finance|financ|contad|accountant|legal|abogad|lawyer|recruit|talent|people partner|human resources|recursos humanos|\bhr\b|customer success|customer support|soporte al cliente|servicio al cliente|call center|agente|collections|cobranza|cobros|operations associate|office manager|administrativ|compras|procurement|paralegal|tesorer|treasury|auditor|payroll|nomina|brand|community manager|content|copywriter|chef|cocin|driver|conductor|warehouse associate|bodega|logistic"
+NO_TECH = r"ingenieria industrial|industrial engineer|ingenieria civil|civil engineer|mecanic|quimic|customer support|sales|ventas|account executive|\bsdr\b|\bbdr\b|marketing|growth marketer|finance|financ|contad|accountant|legal|abogad|lawyer|recruit|talent|people partner|human resources|recursos humanos|\bhr\b|customer success|customer support|soporte al cliente|servicio al cliente|call center|agente|collections|cobranza|cobros|operations associate|office manager|administrativ|compras|procurement|paralegal|tesorer|treasury|auditor|payroll|nomina|brand|community manager|content|copywriter|chef|cocin|driver|conductor|warehouse associate|bodega|logistic"
 _RE_AREAS = {k: re.compile(v) for k, v in AREAS.items()}
 _RE_NO_TECH = re.compile(NO_TECH)
 AREA_NOMBRES = {
@@ -179,7 +179,8 @@ def limpiar_titulo(t: str) -> str:
 def area_de(titulo: str, departamento: str = "") -> str:
     t = sin_tildes(limpiar_titulo(titulo))
     d = sin_tildes(departamento)
-    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH.search(t)) or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
+    otra_ingenieria = re.search(r"industrial|civil|mecanic|mechanical|quimic|chemical|ambiental|electrica|electrical", t) and not re.search(r"software|data|datos|sistemas|systems|cloud|devops", t)
+    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH.search(t)) or otra_ingenieria or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
         return "no_tech"
     for clave in _PRIORIDAD:
         if _RE_AREAS[clave].search(t):

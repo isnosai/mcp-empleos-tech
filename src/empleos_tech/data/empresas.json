@@ -14,6 +14,14 @@
    "verificada": "2026-12-22"
   },
   {
+   "nombre": "Airtm",
+   "ats": "lever",
+   "slug": "airtm",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-12-29"
+  },
+  {
    "nombre": "Azumo",
    "ats": "workable",
    "slug": "azumo",
@@ -97,6 +105,16 @@
    "verificada": "2026-12-14"
   },
   {
+   "nombre": "Despegar",
+   "ats": "lever",
+   "slug": "despegar",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-29"
+  },
+  {
    "nombre": "DEUNA",
    "ats": "lever",
    "slug": "deuna",
@@ -131,6 +149,14 @@
    "ciudades": [],
    "remoto_latam": false,
    "verificada": "2026-10-01"
+  },
+  {
+   "nombre": "Huge",
+   "ats": "greenhouse",
+   "slug": "hugeinc",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-12-29"
   },
   {
    "nombre": "Jeeves",
@@ -219,6 +245,16 @@
    "verificada": "2026-12-14"
   },
   {
+   "nombre": "Platzi",
+   "ats": "workable",
+   "slug": "platzi",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": true,
+   "verificada": "2026-12-29"
+  },
+  {
    "nombre": "Provectus",
    "ats": "lever",
    "slug": "provectus",
@@ -260,6 +296,16 @@
    "verificada": "2026-12-11"
   },
   {
+   "nombre": "Skydropx",
+   "ats": "ashby",
+   "slug": "skydropx",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-29"
+  },
+  {
    "nombre": "Snappr",
    "ats": "lever",
    "slug": "snappr",
@@ -288,6 +334,16 @@
    "verificada": "2026-12-26"
   },
   {
+   "nombre": "Tyba",
+   "ats": "ashby",
+   "slug": "tyba",
+   "ciudades": [
+    "Bogotá"
+   ],
+   "remoto_latam": false,
+   "verificada": "2026-12-29"
+  },
+  {
    "nombre": "Veritran",
    "ats": "lever",
    "slug": "veritran",
@@ -314,6 +370,14 @@
    "ciudades": [],
    "remoto_latam": false,
    "verificada": "2026-12-17"
+  },
+  {
+   "nombre": "Wizeline",
+   "ats": "greenhouse",
+   "slug": "wizeline",
+   "ciudades": [],
+   "remoto_latam": true,
+   "verificada": "2026-12-29"
   },
   {
    "nombre": "Yuno",
