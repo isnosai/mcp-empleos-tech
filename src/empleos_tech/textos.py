@@ -76,8 +76,22 @@ def normalizar_ciudad(c: str) -> str | None:
     return None
 
 
+_OTROS_PAISES = (r"argentina|brasil|brazil|chile|mexico|peru|uruguay|paraguay|ecuador|bolivia|venezuela|costa rica|panama|guatemala"
+                 r"|el salvador|honduras|nicaragua|dominican|puerto rico|turkey|turkiye|india|philippines|filipinas|spain|espana"
+                 r"|portugal|poland|polonia|romania|ukraine|germany|alemania|united states|usa|us|canada|uk|united kingdom")
+_RE_PAIS_EN_TITULO = re.compile(r"[(\[\-–—|,]\s*(" + _OTROS_PAISES + r")\b")
+
+
+def titulo_es_de_otro_pais(titulo: str) -> bool:
+    """'Software Engineer II (Chile)' es para Chile aunque la empresa liste su oficina de Bogotá."""
+    t = sin_tildes(titulo)
+    return bool(_RE_PAIS_EN_TITULO.search(t)) and not re.search(r"colombia|bogota|medellin|latam|latin|americas", t)
+
+
 def relevancia_colombia(ubicaciones: list[str], pais_codigos: list[str] | None = None, titulo: str = "") -> tuple[str | None, list[str]]:
     """Devuelve ('colombia' | 'latam_remoto' | None, ciudades). Colombia gana sobre LATAM."""
+    if titulo and titulo_es_de_otro_pais(titulo):
+        return None, []
     texto = " ; ".join(u for u in ubicaciones if u)
     ciudades = ciudades_en(texto)
     t = sin_tildes(texto)
@@ -296,3 +310,23 @@ _RE_CONTRATISTA = re.compile(r"contractor|independent contract|contratista|prest
 
 def es_contratista(texto: str) -> bool:
     return bool(_RE_CONTRATISTA.search(sin_tildes(texto)))
+
+
+# --- Salario en el texto --------------------------------------------------------
+
+_NUM = r"\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?\s?[kKmM]\b|\d{4,}"
+_RE_SALARIO = re.compile(
+    r"(?P<a>(?:US\$|USD|COP|\$)\s?(?:" + _NUM + r"))\s*(?:-|–|—|to|a|hasta)\s*(?P<b>(?:US\$|USD|COP|\$)?\s?(?:" + _NUM + r"))"
+    r"(?P<resto>[^\n.;]{0,40})", re.IGNORECASE)
+
+
+def salario_en_texto(texto: str) -> str | None:
+    """Busca un rango salarial explícito ('$5,000 - $9,500 USD per month'). Exige moneda y, si es '$', un periodo o moneda cerca."""
+    for m in _RE_SALARIO.finditer(texto or ""):
+        bruto = m.group(0)
+        resto = sin_tildes(m.group("resto"))
+        cerca = sin_tildes(texto[max(0, m.start() - 80): m.start()])
+        if not re.search(r"usd|cop|month|mes|year|ano|anual|annual|hour|hora|salary|salario|compensation|compensacion|pay|sueldo|rango|range", resto + " " + cerca):
+            continue
+        return " ".join(bruto.split()).rstrip(" ,(")[:90]
+    return None

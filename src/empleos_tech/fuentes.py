@@ -23,7 +23,7 @@ from typing import Any, Callable
 from . import __version__
 from .textos import (
     anos_experiencia, area_de, es_contratista, habilidades_en, html_a_texto, idioma_de, modalidad_de, nivel_de,
-    pide_ingles, relevancia_colombia,
+    pide_ingles, relevancia_colombia, salario_en_texto,
 )
 
 USER_AGENT = f"isnos-mcp-empleos-tech/{__version__} (+https://github.com/isnosai/mcp-empleos-tech)"
@@ -121,7 +121,7 @@ def _construir(empresa: dict, ats: str, pid: str, titulo: str, url: str, url_pos
         id=f"{PREFIJO[ats]}:{empresa['slug']}:{pid}", empresa=empresa["nombre"], empresa_slug=empresa["slug"], ats=ats,
         titulo=titulo, url=url, url_postular=url_postular or url, ubicacion=ubic or "sin dato", ciudades=ciudades, relevancia=rel,
         modalidad=modalidad_de(campo_modalidad, [titulo, ubic]), area=area_de(titulo, departamento), nivel=nivel_de(titulo),
-        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=salario or None,
+        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=salario or salario_en_texto(descripcion),
         idioma=idioma, pide_ingles=pide_ingles(descripcion, idioma), contratista=es_contratista(texto_total),
         anos_experiencia=anos_experiencia(descripcion), habilidades=habilidades_en(texto_total), descripcion=descripcion,
     )
@@ -151,8 +151,10 @@ def pagina_publica(ats: str, slug: str) -> str:
 def parse_greenhouse(empresa: dict, datos: dict) -> list[Vacante]:
     salida = []
     for j in datos.get("jobs", []):
-        ubic = [(j.get("location") or {}).get("name", "")]
-        ubic += [o.get("location") or o.get("name") or "" for o in j.get("offices") or []]
+        principal = (j.get("location") or {}).get("name", "")
+        oficinas = [o.get("location") or o.get("name") or "" for o in j.get("offices") or []]
+        # La ubicación principal manda: muchas empresas listan todas sus oficinas en cada vacante.
+        ubic = [principal] if principal.strip() else oficinas
         depto = ", ".join(d.get("name", "") for d in j.get("departments") or [] if d.get("name"))
         modalidad = None
         for m in j.get("metadata") or []:
