@@ -8,7 +8,7 @@
 
 > ⚠️ Proyecto abierto y **no oficial**. No tiene relación con las empresas de la lista ni con Greenhouse, Lever, Ashby o Workable; sus nombres se usan solo para decir de dónde salen las vacantes. Las vacantes se leen de las páginas públicas de empleo de cada empresa, cambian a diario y la última palabra la tiene siempre el enlace oficial. Este MCP **nunca postula por ti** y tu CV no sale de tu conversación.
 
-**[Ver una conversación de ejemplo](docs/conversacion-ejemplo.md)**
+**[Ver las vacantes de hoy en el navegador](https://empleos.isnosai.com)** sin instalar nada · **[Ver una conversación de ejemplo](docs/conversacion-ejemplo.md)**
 
 ---
 
@@ -19,16 +19,16 @@
 ```
 Tú:     Soy data engineer, 4 años con Python, SQL, Airflow, AWS y Docker.
         Busca vacantes del último mes en Colombia.
-Claude: Encontré 4 en las 40 empresas que reviso:
+Claude: Encontré 5 en las 40 empresas que reviso. Las que mejor encajan:
         1. Sr Data Engineer (Snowflake) · Coderio — remoto Colombia — hace 6 días
         2. Senior Data Engineer · Source Meridian — Medellín — hace 17 días
-        3. Data Engineer · Addi — Bogotá, remoto — hace 21 días
-        4. Lead Analytics Engineer · LawnStarter — Bogotá, remoto
+        3. Lead Analytics Engineer · LawnStarter — Bogotá, remoto
            $75k–$100k al año — hace 19 días
-        Con Coderio coincides en 4 de 6 habilidades; no mencionaste dbt ni Snowflake.
-Tú:     Prepárame la de Coderio.
-Claude: Requisitos, una carta de 150 palabras en inglés con lo que me contaste,
-        qué resaltar del CV y el enlace para que postules tú.
+        En Coderio coincides en 4 de 6 habilidades; no mencionaste dbt ni
+        Snowflake, y piden 5 años. ¿Cómo está tu inglés?
+Tú:     B2. Prepárame la de Coderio.
+Claude: Ojo: menciona contrato por prestación de servicios. Dame dos logros
+        con cifras y te escribo la carta en inglés; postulas tú en el enlace.
 ```
 
 *Datos reales del 29 de diciembre de 2026; cambian a diario.*
@@ -94,7 +94,7 @@ uvx --from git+https://github.com/isnosai/mcp-empleos-tech empleos-tech-demo mer
 
 ### Privacidad
 
-- El servidor corre en tu computador. Solo hace lecturas (GET) a las páginas públicas de empleo de las empresas de la lista, con un User-Agent que dice qué es este proyecto y sin ningún dato tuyo.
+- El servidor corre en tu computador. Solo hace lecturas (GET) a las páginas públicas de empleo de las empresas de la lista, con un User-Agent que dice qué es este proyecto y sin ningún dato tuyo. Como en cualquier visita a una página, esos portales ven la dirección IP de tu conexión.
 - Tu CV y tus habilidades se quedan en tu conversación con Claude: a `analizar_encaje` y `preparar_postulacion` solo les llega una lista de habilidades, y no la envían a ningún lado.
 - No hay cuentas, ni llaves, ni telemetría.
 
@@ -104,6 +104,10 @@ uvx --from git+https://github.com/isnosai/mcp-empleos-tech empleos-tech-demo mer
 - Al arrancar empieza a leer los portales en segundo plano para que la primera búsqueda no espere tanto.
 - SmartRecruiters queda fuera: su API de vacantes pide credenciales y su `robots.txt` no permite leerla.
 - La documentación de Greenhouse, Lever, Ashby y Workable describe estas APIs para que cada empresa muestre sus vacantes, y no habla de terceros que las lean. Por eso el proyecto enlaza siempre a la vacante oficial, no republica descripciones y quita a cualquier empresa que lo pida.
+
+### La página web
+
+[empleos.isnosai.com](https://empleos.isnosai.com) muestra las vacantes del día sin instalar nada. Una acción de GitHub (`.github/workflows/vivo.yml`) lee los portales una vez al día a las 6 a. m. de Bogotá, guarda una instantánea en la rama `datos` y publica la página con GitHub Pages. La página y la instantánea llevan el título, la empresa, la ubicación, la modalidad, el salario si la empresa lo publica, las habilidades detectadas y el enlace; no llevan las descripciones.
 
 ### Las empresas
 
