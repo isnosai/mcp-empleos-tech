@@ -34,7 +34,7 @@ jobs:
       - name: Guardar en la rama datos
         run: |
           mkdir -p /tmp/datos && mv vacantes.json verificacion.txt mercado.txt busqueda.txt /tmp/datos/
-          git config user.name "isnos-bot"
+          git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin datos || true
           if git rev-parse --verify origin/datos >/dev/null 2>&1; then git checkout -B datos origin/datos; else git checkout --orphan datos && git rm -rqf .; fi
