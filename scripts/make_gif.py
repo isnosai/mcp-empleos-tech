@@ -13,10 +13,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESCENAS = [
-    (["buscar", "data engineer", "--ciudad", "medellin", "--limite", "5"], '$ empleos-tech-demo buscar "data engineer" --ciudad medellin --limite 5'),
+    (["buscar", "data engineer", "--limite", "5"], '$ empleos-tech-demo buscar "data engineer" --limite 5'),
     (["mercado"], "$ empleos-tech-demo mercado"),
 ]
-ANCHO, FILAS, TAM = 1180, 26, 15
+ANCHO, FILAS, TAM = 1180, 16, 15
 FUENTE = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", TAM)
 NEGRITA = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", TAM)
 ALTO_LINEA = TAM + 6

@@ -16,7 +16,22 @@
 
 ### Qué hace
 
-__EJEMPLO__
+```
+Tú:     Soy data engineer, 4 años con Python, SQL, Airflow, AWS y Docker.
+        Busca vacantes del último mes en Colombia.
+Claude: Encontré 4 en las 40 empresas que reviso:
+        1. Sr Data Engineer (Snowflake) · Coderio — remoto Colombia — hace 6 días
+        2. Senior Data Engineer · Source Meridian — Medellín — hace 17 días
+        3. Data Engineer · Addi — Bogotá, remoto — hace 21 días
+        4. Lead Analytics Engineer · LawnStarter — Bogotá, remoto
+           $75k–$100k al año — hace 19 días
+        Con Coderio coincides en 4 de 6 habilidades; no mencionaste dbt ni Snowflake.
+Tú:     Prepárame la de Coderio.
+Claude: Requisitos, una carta de 150 palabras en inglés con lo que me contaste,
+        qué resaltar del CV y el enlace para que postules tú.
+```
+
+*Datos reales del 29 de diciembre de 2026; cambian a diario.*
 
 - **Fuentes limpias:** lee las APIs públicas que cada empresa usa para su propia página de empleos (Greenhouse, Lever, Ashby y Workable). No raspa LinkedIn, Computrabajo ni otros agregadores.
 - **Hecho para Colombia:** reconoce Bogotá, Medellín, Cali, Barranquilla, Bucaramanga y otras ciudades, separa lo que es para Colombia de lo que es remoto para LATAM, y descarta las vacantes de otros países aunque la empresa liste su oficina de Bogotá.
