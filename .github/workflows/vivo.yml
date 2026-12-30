@@ -5,14 +5,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 11 * * *"   # 6 a. m. en Bogotá
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+permissions: {}
 concurrency: vivo
 jobs:
   leer:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # solo para guardar la instantánea en la rama datos
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +33,7 @@ jobs:
           { echo '## Verificación'; echo '```'; cat verificacion.txt; echo '```'; echo '## Mercado'; echo '```'; cat mercado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Armar la página
         run: |
-          mkdir -p _site && cp demo/index.html demo/app.js vacantes-web.json _site/
+          mkdir -p _site && cp demo/index.html demo/app.js demo/pagina.js vacantes-web.json _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -54,6 +53,9 @@ jobs:
     # Necesita Settings → Pages → Source: GitHub Actions (y el repositorio público en el plan gratuito).
     needs: leer
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     continue-on-error: true
     environment:
       name: github-pages

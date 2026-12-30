@@ -300,6 +300,8 @@ class Lector:
     def _abrir_red(self, url: str) -> bytes:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:  # noqa: S310 (solo https fijos)
+            if not r.geturl().startswith("https://"):
+                raise ErrorFuente("el portal redirigió a una dirección sin https")
             datos = r.read(MAX_BYTES + 1)
         if len(datos) > MAX_BYTES:
             raise ErrorFuente("respuesta demasiado grande")

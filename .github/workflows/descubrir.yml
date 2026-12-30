@@ -2,12 +2,13 @@
 name: descubrir
 on:
   workflow_dispatch:
-permissions:
-  contents: write
+permissions: {}
 concurrency: vivo
 jobs:
   probar:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # guarda el resultado en la rama datos
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5

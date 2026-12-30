@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-eLtv1QEVFGbjikB3n7UucB2Xunw4dj17F5ETWwVQBuM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empleos Tech Colombia · vacantes de los portales de las empresas</title>
 <meta name="claude:search" content="Buscador de vacantes de tecnología en Colombia y remotas para LATAM, leídas de los portales públicos de empleo de las empresas. Se filtra por palabras, ciudad, área, nivel, fecha y salario publicado, y cada vacante enlaza a su página oficial. Incluye cifras del mercado y cómo usarlo con Claude como servidor MCP. Parecido a un tablero de empleos o bolsa de trabajo.">
@@ -112,61 +114,7 @@
 </div></footer>
 
 <script src="app.js"></script>
-<script>
-const NIVEL = { practicante: "practicante", junior: "junior", semi_senior: "semi senior", senior: "senior", lider: "lead", gerencia: "gerencia" };
-const MOD = { remoto: "remoto", hibrido: "híbrido", presencial: "presencial" };
-const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const segura = (u) => /^https:\/\//.test(u || "") ? u : "#";
-let DATOS = null, mostrar = 25;
-
-function hace(d) { return d === null ? "" : d === 0 ? "hoy" : d === 1 ? "hace 1 día" : `hace ${d} días`; }
-
-function pintar() {
-  const f = { q: $("q").value, ciudad: $("ciudad").value, area: $("area").value, nivel: $("nivel").value,
-              dias: +$("dias").value || 0, salario: $("salario").checked };
-  const res = EmpleosTech.buscar(DATOS.vacantes, f);
-  const remotas = res.filter((r) => r.v.modalidad === "remoto").length;
-  const conSal = res.filter((r) => r.v.salario).length;
-  const emp = new Set(res.map((r) => r.v.empresa)).size;
-  $("stats").innerHTML = [
-    [res.length, "vacantes"], [emp, "empresas"], [res.length ? Math.round(100 * remotas / res.length) + " %" : "—", "remotas"],
-    [res.length ? Math.round(100 * conSal / res.length) + " %" : "—", "publican salario"],
-  ].map(([n, t]) => `<div class="stat"><b>${n}</b><small>${t}</small></div>`).join("");
-  if (!res.length) {
-    $("lista").innerHTML = '<div class="vacio">No hay vacantes con esos filtros. Prueba con menos palabras o en inglés: los títulos casi siempre están en inglés.</div>';
-    $("mas").hidden = true; $("habil").textContent = ""; return;
-  }
-  $("lista").innerHTML = res.slice(0, mostrar).map(({ v, d, remotoExtra }) => {
-    const lugar = v.remoto_latam ? "remoto LATAM" : v.lugar;
-    const tags = [];
-    if (v.modalidad && MOD[v.modalidad]) tags.push(`<span class="tag${v.modalidad === "remoto" ? " r" : ""}">${MOD[v.modalidad]}</span>`);
-    if (NIVEL[v.nivel]) tags.push(`<span class="tag">${NIVEL[v.nivel]}</span>`);
-    if (v.pide_ingles) tags.push('<span class="tag">inglés</span>');
-    v.habilidades.slice(0, 6).forEach((h) => tags.push(`<span class="tag">${esc(h)}</span>`));
-    return `<article class="vac"><h3><a href="${esc(segura(v.url))}" target="_blank" rel="noopener nofollow">${esc(v.titulo)}</a></h3>
-      <div class="meta">${esc(v.empresa)} · ${esc(lugar)}${remotoExtra ? " (remota)" : ""} · ${hace(d)}</div>
-      ${v.salario ? `<div class="sal">${esc(v.salario)}</div>` : ""}
-      <div class="tags">${tags.join("")}</div></article>`;
-  }).join("");
-  $("mas").hidden = res.length <= mostrar;
-  const cuenta = {};
-  res.forEach((r) => r.v.habilidades.forEach((h) => (cuenta[h] = (cuenta[h] || 0) + 1)));
-  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  $("habil").textContent = top.length ? "Lo más pedido en estas vacantes: " + top.map(([h, c]) => `${h} ${Math.round(100 * c / res.length)} %`).join(", ") : "";
-}
-
-fetch("vacantes-web.json").then((r) => r.json()).then((d) => {
-  DATOS = d;
-  const f = new Date(d.generado);
-  $("fecha").textContent = `Datos leídos el ${f.toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })} de los portales de ${d.empresas} empresas. Se actualizan cada día.`;
-  pintar();
-}).catch(() => { $("lista").innerHTML = '<div class="vacio">No pude cargar las vacantes. Intenta de nuevo en un rato.</div>'; });
-
-["q", "ciudad", "area", "nivel", "dias", "salario"].forEach((id) => $(id).addEventListener("input", () => { mostrar = 25; if (DATOS) pintar(); }));
-$("mas").addEventListener("click", () => { mostrar += 25; pintar(); });
-$("copiar").addEventListener("click", () => navigator.clipboard.writeText($("config").textContent).then(() => ($("copiar").textContent = "Copiado")).catch(() => ($("copiar").textContent = "Selecciona y copia")));
-</script>
+<script src="pagina.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
