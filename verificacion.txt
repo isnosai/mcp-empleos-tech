@@ -6,7 +6,7 @@ lever      ciandt             86 vacantes, 2 tech en Colombia/LATAM
 greenhouse clara              116 vacantes, 18 tech en Colombia/LATAM
 greenhouse css                25 vacantes, 0 tech en Colombia/LATAM
 greenhouse cobre              5 vacantes, 0 tech en Colombia/LATAM
-lever      coderio            ERROR sin conexión (The read operation timed out)
+lever      coderio            45 vacantes, 15 tech en Colombia/LATAM
 ashby      cuesta-partners    10 vacantes, 5 tech en Colombia/LATAM
 lever      despegar           98 vacantes, 1 tech en Colombia/LATAM
 lever      deuna              6 vacantes, 2 tech en Colombia/LATAM
@@ -39,4 +39,4 @@ ashby      whop               34 vacantes, 0 tech en Colombia/LATAM
 greenhouse wizeline           34 vacantes, 3 tech en Colombia/LATAM
 lever      yuno               1 vacantes, 0 tech en Colombia/LATAM
 
-39 de 40 portales respondieron
+40 de 40 portales respondieron
