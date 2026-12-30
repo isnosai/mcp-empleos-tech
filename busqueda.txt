@@ -1,12 +1,12 @@
-28 vacantes en 40 empresas. Mostrando 5:
+29 vacantes en 40 empresas. Mostrando 5:
 
- 1. Lead Product Data Analyst · LawnStarter — Bogotá (remoto) — $75,000–$100,000 USD al año — hace 1 d
+ 1. Senior Data Engineer (TypeScript) - Real Estate - Colombia · Truelogic — Bogotá (remoto) — hoy
+    https://jobs.ashbyhq.com/truelogic/4e553160-b668-4c9e-bcd7-00757ff049f5
+ 2. Lead Product Data Analyst · LawnStarter — Bogotá (remoto) — $75,000–$100,000 USD al año — hace 2 d
     https://apply.workable.com/j/E93C09F48C
- 2. Sr Data Engineer ( Snowflake ) · Coderio — Colombia (remoto) — hace 7 d
+ 3. Sr Data Engineer ( Snowflake ) · Coderio — Colombia (remoto) — hace 7 d
     https://jobs.lever.co/coderio/8402c848-a2f3-4a26-82a3-654921675cbe
- 3. Lead Data Scientist, Applied ML · LawnStarter — Bogotá (remoto) — $80k-$105k al año — hace 14 d
+ 4. Lead Data Scientist, Applied ML · LawnStarter — Bogotá (remoto) — $80k-$105k al año — hace 15 d
     https://apply.workable.com/j/4FD2AC1C50
- 4. Senior Data Engineer · Source Meridian — Medellín — hace 17 d
-    https://job-boards.greenhouse.io/sourcemeridian/jobs/5509388008
- 5. Data Scientist | Marketplace · Addi — Bogotá (remoto) — hace 18 d
-    https://jobs.ashbyhq.com/addi/c0a8ab06-8f87-4382-9622-d03f772857bf
+ 5. Data Scientist | Risk · Addi — Bogotá — hace 18 d
+    https://jobs.ashbyhq.com/addi/17fedb87-6ead-4e7b-ba9a-ecc241b174d9
