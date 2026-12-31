@@ -2,7 +2,7 @@ ashby      addi               18 vacantes, 10 tech en Colombia/LATAM
 lever      airtm              7 vacantes, 5 tech en Colombia/LATAM
 workable   azumo              8 vacantes, 7 tech en Colombia/LATAM
 lever      caseware           30 vacantes, 1 tech en Colombia/LATAM
-lever      ciandt             86 vacantes, 2 tech en Colombia/LATAM
+lever      ciandt             80 vacantes, 1 tech en Colombia/LATAM
 greenhouse clara              117 vacantes, 18 tech en Colombia/LATAM
 greenhouse css                26 vacantes, 0 tech en Colombia/LATAM
 greenhouse cobre              5 vacantes, 0 tech en Colombia/LATAM
@@ -19,10 +19,10 @@ workable   lawnstarter        22 vacantes, 6 tech en Colombia/LATAM
 greenhouse lokainc            9 vacantes, 4 tech en Colombia/LATAM
 greenhouse nimblegravity      12 vacantes, 6 tech en Colombia/LATAM
 ashby      noto               13 vacantes, 2 tech en Colombia/LATAM
-ashby      nubank             94 vacantes, 6 tech en Colombia/LATAM
+ashby      nubank             92 vacantes, 6 tech en Colombia/LATAM
 greenhouse otter              25 vacantes, 0 tech en Colombia/LATAM
-ashby      owner              52 vacantes, 0 tech en Colombia/LATAM
-greenhouse platacard          139 vacantes, 6 tech en Colombia/LATAM
+ashby      owner              53 vacantes, 0 tech en Colombia/LATAM
+greenhouse platacard          140 vacantes, 7 tech en Colombia/LATAM
 workable   platzi             0 vacantes, 0 tech en Colombia/LATAM
 lever      provectus          33 vacantes, 3 tech en Colombia/LATAM
 lever      redbee             5 vacantes, 0 tech en Colombia/LATAM
@@ -30,13 +30,13 @@ greenhouse sezzle             141 vacantes, 31 tech en Colombia/LATAM
 ashby      simetrik           8 vacantes, 0 tech en Colombia/LATAM
 ashby      skydropx           31 vacantes, 9 tech en Colombia/LATAM
 lever      snappr             17 vacantes, 1 tech en Colombia/LATAM
-greenhouse sourcemeridian     11 vacantes, 8 tech en Colombia/LATAM
-ashby      truelogic          65 vacantes, 35 tech en Colombia/LATAM
+greenhouse sourcemeridian     10 vacantes, 7 tech en Colombia/LATAM
+ashby      truelogic          64 vacantes, 34 tech en Colombia/LATAM
 ashby      tyba               3 vacantes, 0 tech en Colombia/LATAM
 lever      veritran           9 vacantes, 1 tech en Colombia/LATAM
 greenhouse vtex               34 vacantes, 1 tech en Colombia/LATAM
 ashby      whop               34 vacantes, 0 tech en Colombia/LATAM
-greenhouse wizeline           34 vacantes, 3 tech en Colombia/LATAM
+greenhouse wizeline           33 vacantes, 3 tech en Colombia/LATAM
 lever      yuno               1 vacantes, 0 tech en Colombia/LATAM
 
 40 de 40 portales respondieron
