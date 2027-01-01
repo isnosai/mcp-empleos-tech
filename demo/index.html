@@ -2,12 +2,23 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-eLtv1QEVFGbjikB3n7UucB2Xunw4dj17F5ETWwVQBuM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empleos Tech Colombia · vacantes de los portales de las empresas</title>
-<meta name="claude:search" content="Buscador de vacantes de tecnología en Colombia y remotas para LATAM, leídas de los portales públicos de empleo de las empresas. Se filtra por palabras, ciudad, área, nivel, fecha y salario publicado, y cada vacante enlaza a su página oficial. Incluye cifras del mercado y cómo usarlo con Claude como servidor MCP. Parecido a un tablero de empleos o bolsa de trabajo.">
 <meta name="description" content="Vacantes tech en Colombia y remotas para LATAM, leídas cada día de los portales públicos de empleo de las empresas. Demo del MCP abierto de Isnos AI. Proyecto no oficial.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:site_name" content="Empleos Tech Colombia · Isnos AI">
+<meta property="og:title" content="Empleos Tech Colombia: vacantes tech del día, directo de los portales de las empresas">
+<meta property="og:description" content="Vacantes tech en Colombia y remotas para LATAM, leídas cada día de los portales públicos de empleo de las empresas. Sin agregadores: cada enlace va a la vacante oficial.">
+<meta property="og:url" content="https://empleos.isnosai.com/">
+<meta property="og:image" content="https://empleos.isnosai.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Empleos Tech Colombia: vacantes tech del día, leídas directo de los portales de empleo de las empresas. Hecho por Isnos AI.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://empleos.isnosai.com/og.png">
 <style>
   :root { --bg:#f6f4ef; --card:#fff; --ink:#1d1f23; --muted:#6b6f78; --line:#e5e1d8; --accent:#0e5c63; --lime:#9ccc3a; --warn:#b4570b; }
   * { box-sizing:border-box; }
@@ -21,14 +32,14 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
   label.t { display:block; font-weight:600; margin:12px 0 6px; font-size:14px; }
   label.t:first-child { margin-top:0; }
-  input[type=search], select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:9px; font-size:16px; background:#fff; }
+  input[type=search], select { width:100%; padding:9px 10px; border:1px solid #878c95; border-radius:9px; font-size:16px; background:#fff; }
   .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-size:15px; }
   .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
   @media (max-width:600px) { .stats { grid-template-columns:repeat(2,1fr); } }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
   .stat b { display:block; font-size:22px; color:var(--accent); }
   .stat small { color:var(--muted); }
-  .vac { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+  .vac { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; overflow-wrap:anywhere; }
   .vac h3 { margin:0 0 2px; font-size:17px; }
   .vac h3 a { color:var(--ink); text-decoration:none; }
   .vac h3 a:hover { color:var(--accent); text-decoration:underline; }
@@ -60,7 +71,7 @@
       <input id="q" type="search" placeholder="data engineer, frontend, python…" autocomplete="off">
       <label class="t" for="ciudad">Ciudad</label>
       <select id="ciudad">
-        <option value="">Todo Colombia</option><option>Bogotá</option><option>Medellín</option><option>Cali</option>
+        <option value="">Toda Colombia</option><option>Bogotá</option><option>Medellín</option><option>Cali</option>
         <option>Barranquilla</option><option>Bucaramanga</option><option value="remoto">Solo remotas</option>
       </select>
       <label class="t" for="area">Área</label>
@@ -100,8 +111,9 @@
   </aside>
 
   <section>
-    <div class="stats" id="stats"></div>
+    <div class="stats" id="stats" role="status" aria-live="polite"></div>
     <div id="lista"><div class="vacio">Cargando vacantes…</div></div>
+    <noscript><div class="vacio">Esta página necesita JavaScript para mostrar las vacantes.</div></noscript>
     <button class="mas" id="mas" hidden>Ver más</button>
     <div class="habil" id="habil"></div>
   </section>
@@ -113,8 +125,8 @@
   <p>Hecho por <a href="https://isnosai.com">Isnos AI</a> · Licencia MIT</p>
 </div></footer>
 
+<script src="tablas.js"></script>
 <script src="app.js"></script>
 <script src="pagina.js"></script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

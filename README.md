@@ -58,7 +58,7 @@ También trae el prompt `buscar_trabajo` (aparece como comando en Claude Desktop
 
 ### Instalación
 
-Necesitas Python 3.10 o más reciente. Con [uv](https://docs.astral.sh/uv/) no hay que instalar nada más.
+Necesitas Python 3.10 o más reciente y [uv](https://docs.astral.sh/uv/), que se instala una sola vez (su página explica cómo en macOS, Windows y Linux). Después `uvx` descarga lo demás solo.
 
 **Claude Desktop:** abre *Configuración → Desarrollador → Editar configuración* y agrega:
 
@@ -73,9 +73,11 @@ Necesitas Python 3.10 o más reciente. Con [uv](https://docs.astral.sh/uv/) no h
 }
 ```
 
-Si Claude Desktop no lo arranca (pasa en macOS cuando no encuentra `uvx`), cambia `"uvx"` por la ruta completa que te da `which uvx`, por ejemplo `/Users/tu-usuario/.local/bin/uvx`.
+Si ya tienes otros servidores en `mcpServers`, agrega solo el bloque `"empleos-tech"` dentro del que ya existe.
 
-Reinicia Claude Desktop y pregunta: *"Busca vacantes de data engineer en Medellín o remotas, del último mes"*.
+Si Claude Desktop no lo arranca (pasa cuando no encuentra `uvx`), cambia `"uvx"` por la ruta completa: en macOS y Linux te la da `which uvx` (por ejemplo `/Users/tu-usuario/.local/bin/uvx`) y en Windows, `where uvx`.
+
+Reinicia Claude Desktop y pregunta: *"Busca vacantes de data engineer en Medellín o remotas, del último mes"*. La primera búsqueda tarda unos 20 a 30 segundos porque lee los 40 portales; las siguientes salen de la caché.
 
 **Claude Code:**
 
@@ -122,6 +124,8 @@ La lista está en [`src/empleos_tech/data/empresas.json`](src/empleos_tech/data/
 | Variable | Para qué |
 |---|---|
 | `EMPLEOS_TECH_TTL_HORAS` | Horas de caché (6 por defecto). |
+| `EMPLEOS_TECH_CACHE` | Carpeta de la caché en disco. |
+| `EMPLEOS_TECH_EMPRESAS` | Archivo que reemplaza la lista de empresas incluida. |
 | `EMPLEOS_TECH_PRECARGA=0` | No leer los portales al arrancar. |
 | `EMPLEOS_TECH_EMPRESAS_EXTRA` | Archivo con empresas adicionales. |
 | `EMPLEOS_TECH_INSTANTANEA` | Leer una instantánea (archivo o `https://`) en vez de los portales, por ejemplo la que genera `empleos-tech-demo exportar`. |
@@ -140,7 +144,7 @@ Se buscan empresas con portal en Greenhouse, Lever, Ashby o Workable, ciudades y
 - **Fit and apply:** compares a skills list (extracted by Claude from your CV, which stays in the conversation) with each posting, and gathers requirements, application-form questions (where the board publishes them) and warnings so Claude can draft a cover letter without inventing anything.
 - **Market snapshot:** counts by area, city, work mode and company, plus the most requested skills.
 
-**Install in Claude Desktop** with the JSON config above (`uvx --from git+https://github.com/isnosai/mcp-empleos-tech isnos-mcp-empleos-tech`). Python 3.10+. Tested with the official MCP Python SDK 1.30 and 2.3.
+**Install in Claude Desktop** with the JSON config above (`uvx --from git+https://github.com/isnosai/mcp-empleos-tech isnos-mcp-empleos-tech`). Python 3.10+ and [uv](https://docs.astral.sh/uv/) installed once. The first search takes 20 to 30 seconds while it reads the 40 boards. Tested with the official MCP Python SDK 1.30 and 2.3.
 
 **How it reads boards:** GET-only requests to public endpoints, robots.txt honoured, per-host spacing, 6-hour disk cache with stale fallback, no retry loops, no personal data in requests. SmartRecruiters is excluded because its posting API requires credentials. Companies can ask to be removed by opening an issue.
 

@@ -18,7 +18,8 @@ GUIA_AGENTE = [
 ]
 
 
-def preparar(v: Vacante, habilidades: list[str] | None, preguntas: list[dict] | None, error_preguntas: str | None) -> dict[str, Any]:
+def preparar(v: Vacante, habilidades: list[str] | None, preguntas: list[dict] | None, error_preguntas: str | None,
+            anos_persona: int | None = None) -> dict[str, Any]:
     idioma = {"es": "español", "en": "inglés"}.get(v.idioma, "el de la vacante")
     res: dict[str, Any] = {
         "vacante": v.resumen(),
@@ -29,8 +30,11 @@ def preparar(v: Vacante, habilidades: list[str] | None, preguntas: list[dict] | 
         "anos_experiencia_minimos": v.anos_experiencia,
         "guia_para_el_agente": [g.format(idioma=idioma) for g in GUIA_AGENTE],
     }
+    if not v.descripcion:
+        res["requisitos_detectados"] = ("No tengo el texto de la vacante (en modo instantánea no se guardan descripciones): "
+                                        "los requisitos están en el enlace de la vacante.")
     if habilidades:
-        res["encaje"] = encaje(v, habilidades)
+        res["encaje"] = encaje(v, habilidades, anos_persona)
     if preguntas is not None:
         res["preguntas_del_formulario"] = preguntas
         res["preguntas_obligatorias"] = sum(1 for p in preguntas if p.get("obligatoria"))

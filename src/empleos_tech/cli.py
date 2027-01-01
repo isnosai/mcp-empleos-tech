@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 
 from .indice import Indice, exportar, exportar_web
-from .textos import AREA_NOMBRES
+from .textos import AREA_NOMBRES, NIVELES
 
 MODALIDAD = {"remoto": "remoto", "hibrido": "híbrido", "presencial": "presencial", "sin_dato": ""}
 
@@ -25,22 +25,29 @@ def _linea(v: dict) -> str:
     return " — ".join(partes) + f"\n    {v['url']}"
 
 
+def _positivo(x: str) -> int:
+    n = int(x)
+    if n < 1:
+        raise argparse.ArgumentTypeError("debe ser 1 o más")
+    return n
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="empleos-tech-demo", description="Vacantes tech en Colombia desde los portales públicos de las empresas.")
     sub = p.add_subparsers(dest="cmd")
     b = sub.add_parser("buscar", help="Buscar vacantes")
     b.add_argument("consulta", nargs="?", default="")
     b.add_argument("--ciudad")
-    b.add_argument("--modalidad", nargs="*")
-    b.add_argument("--area", nargs="*")
-    b.add_argument("--nivel", nargs="*")
+    b.add_argument("--modalidad", nargs="*", choices=["remoto", "hibrido", "presencial", "sin_dato"])
+    b.add_argument("--area", nargs="*", choices=list(AREA_NOMBRES))
+    b.add_argument("--nivel", nargs="*", choices=NIVELES + ["sin_dato"])
     b.add_argument("--empresa", nargs="*")
     b.add_argument("--habilidad", nargs="*")
-    b.add_argument("--dias", type=int)
+    b.add_argument("--dias", type=_positivo)
     b.add_argument("--solo-colombia", action="store_true", help="Sin vacantes remotas LATAM que no nombran Colombia")
     b.add_argument("--con-salario", action="store_true")
     b.add_argument("--antiguas", action="store_true", help="Incluir vacantes de hace más de 90 días")
-    b.add_argument("--limite", type=int, default=10)
+    b.add_argument("--limite", type=_positivo, default=10)
     b.add_argument("--json", action="store_true")
     m = sub.add_parser("mercado", help="Resumen del mercado tech de hoy")
     m.add_argument("--ciudad")

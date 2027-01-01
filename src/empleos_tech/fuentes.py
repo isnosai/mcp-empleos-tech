@@ -8,7 +8,9 @@ caché en disco y no reintenta en bucle.
 from __future__ import annotations
 
 import hashlib
+import re
 import json
+import math
 import os
 import tempfile
 import threading
@@ -38,6 +40,17 @@ ATS_DE_PREFIJO = {v: k for k, v in PREFIJO.items()}
 
 class ErrorFuente(Exception):
     pass
+
+
+def ttl_horas_env(defecto: float = 6.0) -> float:
+    """EMPLEOS_TECH_TTL_HORAS: un valor vacío, no numérico, negativo o infinito no debe tumbar el servidor ni
+    hacer que cada búsqueda vuelva a leer todos los portales."""
+    crudo = os.environ.get("EMPLEOS_TECH_TTL_HORAS", "").strip()
+    try:
+        v = float(crudo) if crudo else defecto
+    except ValueError:
+        return defecto
+    return v if math.isfinite(v) and v >= 0 else defecto
 
 
 @dataclass
@@ -127,6 +140,16 @@ def _iso_ms(ms: Any) -> str | None:
         return None
 
 
+def _con_moneda(s: str | None) -> str | None:
+    """'$80k-$105k al año' no dice la moneda, y en Colombia un '$' solo se lee como pesos: se agrega."""
+    if not s or "$" not in s or re.search(r"\b(USD|COP|MXN|BRL|CLP|ARS|PEN|EUR|CAD)\b", s):
+        return s
+    numeros = [float(n.replace(",", "").replace(".", "")) * (1000 if k else 1)
+               for n, k in re.findall(r"(\d[\d.,]*)\s*([kK])?", s)]
+    moneda = "COP" if numeros and max(numeros) >= 1_000_000 else "USD"
+    return re.sub(r"\s*(al año|al mes|por hora)?\s*$", lambda m: f" {moneda}" + (f" {m.group(1)}" if m.group(1) else ""), s, count=1)
+
+
 def _construir(empresa: dict, ats: str, pid: str, titulo: str, url: str, url_postular: str, ubicaciones: list[str],
                codigos: list[str], campo_modalidad: str | None, departamento: str, tipo: str, publicada: str | None,
                salario: str | None, descripcion: str) -> Vacante:
@@ -145,9 +168,9 @@ def _construir(empresa: dict, ats: str, pid: str, titulo: str, url: str, url_pos
         id=f"{PREFIJO[ats]}:{empresa['slug']}:{pid}", empresa=empresa["nombre"], empresa_slug=empresa["slug"], ats=ats,
         titulo=titulo, url=url, url_postular=url_postular or url, ubicacion=ubic or "sin dato", ciudades=ciudades, relevancia=rel,
         modalidad=modalidad_de(campo_modalidad, [titulo, ubic]), area=area_de(titulo, departamento), nivel=nivel,
-        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=(salario[:100] if salario else None) or salario_en_texto(descripcion),
+        departamento=departamento or "", tipo_contrato=tipo or "", publicada=publicada, salario=_con_moneda((salario[:100] if salario else None) or salario_en_texto(descripcion)),
         idioma=idioma, pide_ingles=pide_ingles(descripcion, idioma), contratista=contratista,
-        anos_experiencia=anos, habilidades=habilidades_en(texto_total), descripcion=descripcion,
+        anos_experiencia=anos, habilidades=habilidades_en(f"{titulo}\n{descripcion}"), descripcion=descripcion,
         nivel_inferido=inferido, convocatoria_abierta=es_convocatoria_abierta(titulo),
     )
 
@@ -278,8 +301,36 @@ def parse_workable(empresa: dict, datos: dict) -> list[Vacante]:
     return salida
 
 
+_ERRORES_FORMATO = (TypeError, AttributeError, ValueError, KeyError)
+
+
+def _tolerante(parser: Callable[[dict, Any], list[Vacante]], es_lista: bool) -> Callable[[dict, Any], list[Vacante]]:
+    """Una vacante mal formada no tumba todo el portal: si falla, se lee vacante por vacante y se saltan las malas."""
+    def envoltura(empresa: dict, datos: Any) -> list[Vacante]:
+        if es_lista and not isinstance(datos, list):
+            raise ErrorFuente("el portal respondió algo que no es una lista de vacantes")
+        if not es_lista and not (isinstance(datos, dict) and isinstance(datos.get("jobs", []), list)):
+            raise ErrorFuente("el portal respondió en un formato inesperado")
+        try:
+            return parser(empresa, datos)
+        except _ERRORES_FORMATO:
+            items = datos if es_lista else datos.get("jobs", [])
+            salida: list[Vacante] = []
+            for j in items:
+                if not isinstance(j, dict):
+                    continue
+                try:
+                    salida += parser(empresa, [j] if es_lista else {"jobs": [j]})
+                except _ERRORES_FORMATO:
+                    continue
+            return salida
+    envoltura.__name__ = parser.__name__
+    return envoltura
+
+
 PARSERS: dict[str, Callable[[dict, Any], list[Vacante]]] = {
-    "greenhouse": parse_greenhouse, "lever": parse_lever, "ashby": parse_ashby, "workable": parse_workable,
+    "greenhouse": _tolerante(parse_greenhouse, False), "lever": _tolerante(parse_lever, True),
+    "ashby": _tolerante(parse_ashby, False), "workable": _tolerante(parse_workable, False),
 }
 
 
@@ -290,7 +341,7 @@ class Lector:
 
     def __init__(self, cache_dir: Path | None = None, ttl_horas: float | None = None, abrir: Callable | None = None):
         self.cache_dir = cache_dir or Path(os.environ.get("EMPLEOS_TECH_CACHE") or Path.home() / ".cache" / "isnos-mcp-empleos-tech")
-        self.ttl_s = 3600 * float(ttl_horas if ttl_horas is not None else os.environ.get("EMPLEOS_TECH_TTL_HORAS", 6))
+        self.ttl_s = 3600 * float(ttl_horas if ttl_horas is not None else ttl_horas_env())
         self._abrir = abrir or self._abrir_red
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self._ultimo: dict[str, float] = {}

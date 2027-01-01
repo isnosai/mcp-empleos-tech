@@ -7,9 +7,24 @@ import re
 import unicodedata
 
 
+class _SinMarcas(dict):
+    """Tabla para str.translate que quita las marcas combinantes; se llena con cada carácter nuevo que aparece."""
+
+    def __missing__(self, cp: int) -> int | None:
+        r = None if unicodedata.combining(chr(cp)) else cp
+        self[cp] = r
+        return r
+
+
+_SIN_MARCAS = _SinMarcas()
+
+
 def sin_tildes(t: str) -> str:
-    t = unicodedata.normalize("NFKD", t or "")
-    return "".join(c for c in t if not unicodedata.combining(c)).lower()
+    # Corre en cada búsqueda sobre títulos y descripciones: el camino ASCII y translate son ~10x más rápidos que un join por carácter.
+    t = t or ""
+    if t.isascii():
+        return t.lower()
+    return unicodedata.normalize("NFKD", t).translate(_SIN_MARCAS).lower()
 
 
 def html_a_texto(h: str | None) -> str:
@@ -39,7 +54,7 @@ CIUDADES = {
     "villavicencio": "Villavicencio", "pasto": "Pasto", "monteria": "Montería", "envigado": "Envigado",
     "rionegro": "Rionegro", "chia": "Chía", "sabaneta": "Sabaneta", "popayan": "Popayán", "tunja": "Tunja",
 }
-_ALIAS_CIUDAD = {"bogota d.c": "bogota", "bogota dc": "bogota", "santafe de bogota": "bogota", "medallo": "medellin"}
+_ALIAS_CIUDAD = {"bogota d.c": "bogota", "bogota dc": "bogota", "bogota d c": "bogota", "santafe de bogota": "bogota", "medallo": "medellin"}
 
 _RE_COLOMBIA = re.compile(r"\bcolombia\b|\bcol\b(?!lab)|,\s*co\s*$|\(co\)")
 _RE_LATAM = re.compile(
@@ -71,6 +86,9 @@ def ciudades_en(texto: str) -> list[str]:
 def normalizar_ciudad(c: str) -> str | None:
     t = sin_tildes(c).strip()
     t = _ALIAS_CIUDAD.get(t, t)
+    if t not in CIUDADES:  # 'Bogotá, D.C.', 'Medellín.', 'Bogotá DC'
+        t = " ".join(re.sub(r"[^a-z ]+", " ", t.replace(".", "")).split())
+        t = _ALIAS_CIUDAD.get(t, t)
     if t in CIUDADES:
         return CIUDADES[t]
     if t in ("remoto", "remote", "remota"):
@@ -157,14 +175,14 @@ AREA_NOMBRES = {
 
 _PRIORIDAD = ["seguridad", "devops_sre", "qa", "ia_ml", "datos", "movil", "fullstack", "frontend", "backend", "gestion_tech", "diseno", "producto", "ingenieria"]
 _RE_ROL_TECH = re.compile(r"engineer|ingenier|developer|desarrollador|programador|scientist|cientific|architect|arquitect|devops|\bsre\b|\bqa\b|\bqe\b|sdet|researcher|product manager|product owner|designer|disenador|analyst|analista|\bux\b")
-_RE_NO_TECH_FUERTE = re.compile(NO_TECH + r"|\bpeople\b|product marketing|creative director|sales development|controller|accounting|contabil|account manager|customer success|success manager|risk analyst|credit risk")
+_RE_NO_TECH_FUERTE = re.compile(NO_TECH + r"|\bpeople\b|instructional|learning design|quality assurance \(support|support quality|qa \(support|product marketing|creative director|sales development|controller|accounting|contabil|account manager|customer success|success manager|risk analyst|credit risk")
 _RE_ROL_TECH_DURO = re.compile(r"engineer|ingenier|developer|desarrollador|programador|scientist|cientific|architect|arquitect|devops|\bsre\b|sdet|designer|disenador|\bux\b|product manager|product owner|data analyst|analista de datos|bi analyst|product analyst")
 _RE_MODA_IA = re.compile(r"\(?\bai[- ](native|augmented|first|powered|enabled|focused)\b\)?")
 _RE_IA_FUERTE = re.compile(r"machine learning|\bml\b|mlops|\bllm|\bnlp\b|deep learning|computer vision|inteligencia artificial|artificial intelligence")
 AREAS_EXTRA = {
     "datos": r"|\bdata\w*|databricks|snowflake|analytics engineer|product analyst",
     "qa": r"|quality engineer|\bqe\b",
-    "devops_sre": r"|reliability engineer|infrastructure|systems administrator",
+    "devops_sre": r"|reliability engineer|infrastructure|systems administrator|\bit operations\b|\bit support\b|soporte (de )?ti\b",
 }
 for _k, _v in AREAS_EXTRA.items():
     _RE_AREAS[_k] = re.compile(AREAS[_k] + _v)
@@ -182,8 +200,10 @@ def area_de(titulo: str, departamento: str = "") -> str:
     t = _RE_MODA_IA.sub(" ", sin_tildes(limpiar_titulo(titulo)))
     d = sin_tildes(departamento)
     otra_ingenieria = re.search(r"industrial|civil|mecanic|mechanical|quimic|chemical|ambiental|electrica|electrical", t) and not re.search(r"software|data|datos|sistemas|systems|cloud|devops", t)
-    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH_DURO.search(t)) or otra_ingenieria or re.search(r"sales engineer|pre-?sales|gtm engineer", t):
+    if (_RE_NO_TECH_FUERTE.search(t) and not _RE_ROL_TECH_DURO.search(t)) or otra_ingenieria or re.search(r"sales engineer|pre-?sales|gtm engineer|instructional|learning design(er)?\b|\btrainer\b", t):
         return "no_tech"
+    if re.search(r"project manager|program manager|delivery manager|scrum master|gerente de proyect", t):
+        return "gestion_tech"
     for clave in _PRIORIDAD:
         if _RE_AREAS[clave].search(t):
             if clave == "ia_ml" and not _RE_IA_FUERTE.search(t) and not re.search(r"engineer|ingenier|developer|desarrollador|scientist|cientific|researcher|architect|arquitect", t):
@@ -225,8 +245,20 @@ def nivel_por_anos(anos: int | None) -> str | None:
     return "junior" if anos <= 1 else "semi_senior" if anos <= 4 else "senior"
 
 
+def niveles_en_titulo(titulo: str) -> set[str]:
+    """Todos los niveles que nombra el título: 'Junior/Semi-Senior Back-End' → {junior, semi_senior}."""
+    t = sin_tildes(limpiar_titulo(titulo))
+    salida = {n for n, patron in _RE_NIVEL if re.search(patron, t)}
+    if "senior" in salida and re.search(r"semi ?-?senior", t) and not re.search(r"(?<!semi)(?<!semi-)(?<!semi )\bsenior\b", t):
+        salida.discard("senior")
+    return salida
+
+
 def nivel_de(titulo: str) -> str | None:
     t = sin_tildes(limpiar_titulo(titulo))
+    varios = niveles_en_titulo(titulo)
+    if {"junior", "semi_senior"} <= varios and not varios & {"senior", "lider", "gerencia"}:
+        return "junior"  # 'Junior/Semi-Senior' abre la puerta a juniors
     for n, patron in _RE_NIVEL:
         if re.search(patron, t):
             if n == "senior" and re.search(r"semi ?-?senior", t):
@@ -262,7 +294,7 @@ def pide_ingles(texto: str, idioma: str) -> bool:
 HABILIDADES: dict[str, list[str]] = {
     "Python": ["python"], "SQL": ["sql"], "Java": ["java(?!script)"], "JavaScript": ["javascript", r"\bjs\b"],
     "TypeScript": ["typescript", r"\bts\b"], "Go": ["golang", r"\bgo\b(?= ?(developer|engineer|lang|\)))"],
-    "Kotlin": ["kotlin"], "Swift": [r"\bswift\b"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "ruby on rails"],
+    "Kotlin": ["kotlin"], "Swift": [r"(?<!ach, )(?<!ach )(?<!wire )(?<!sepa, )(?<!sepa )\bswift(ui)?\b(?!\s*(transfers?|wires?|network|payments?|codes?|messag|/|,\s*(ach|sepa)|and\s*(ach|sepa)|or\s*(ach|sepa)))"], "C#": [r"c#", r"\.net"], "PHP": [r"\bphp\b"], "Ruby": [r"\bruby\b", "ruby on rails"],
     "Scala": [r"\bscala\b"], "Rust": [r"\brust\b"], "C++": [r"c\+\+"], "Elixir": ["elixir"],
     "React": [r"\breact\b(?! native| to\b| quickly)", "react.js", "reactjs"], "React Native": ["react native"], "Angular": ["angular"],
     "Vue": [r"\bvue"], "Next.js": [r"next\.?js"], "Node.js": [r"node\.?js", r"\bnode\b"], "Flutter": ["flutter"],
@@ -346,9 +378,22 @@ _RE_ANOS = re.compile(r"(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|anos|año
 
 
 def anos_experiencia(texto: str) -> int | None:
+    """Años pedidos: el mayor de los que van junto a 'experiencia' ('5+ years of experience'); si ninguno va así, el menor."""
     t = sin_tildes(texto)
-    vals = [int(m.group(1)) for m in _RE_ANOS.finditer(t) if 0 < int(m.group(1)) <= 20]
-    return min(vals) if vals else None
+    todos, con_exp = [], []
+    for m in _RE_ANOS.finditer(t):
+        n = int(m.group(1))
+        if not 0 < n <= 20:
+            continue
+        antes, despues = t[max(0, m.start() - 30): m.start()], t[m.end(): m.end() + 50]
+        if re.search(r"ideal|prefer|deseable|nice to have|bonus|plus", antes):
+            continue  # lo deseable no es el mínimo
+        todos.append(n)
+        if re.search(r"^\W*(of|de|in|en|with|con)?\W*(\w+\W+){0,4}?(experien|exp\b)", despues) or re.search(r"experien\w*\W+(\w+\W+){0,3}$", antes):
+            con_exp.append(n)
+    if con_exp:
+        return max(con_exp)
+    return min(todos) if todos else None
 
 
 _RE_CONTRATISTA = re.compile(

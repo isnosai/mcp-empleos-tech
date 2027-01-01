@@ -80,7 +80,7 @@ def _vacante(vacante_id: str):
 @servidor.tool(title="Buscar vacantes tech en Colombia", annotations=LEE_INTERNET)
 async def buscar_vacantes(
     consulta: Annotated[str, Field(description="Palabras del cargo, mejor en inglés como en los títulos: 'data engineer', 'backend', 'product manager'. Entiende algunas en español ('ingeniero de datos') y 'remoto' o 'híbrido'. Todas las palabras deben aparecer. Vacío lista todo.")] = "",
-    ciudad: Annotated[str | None, Field(description="Bogotá, Medellín, Cali, Barranquilla, Bucaramanga, Pereira… Incluye también las remotas abiertas a todo Colombia (marcadas con coincide_por). 'remoto' deja solo remotas. Omítela para todo Colombia.")] = None,
+    ciudad: Annotated[str | None, Field(description="Bogotá, Medellín, Cali, Barranquilla, Bucaramanga, Pereira… Incluye también las remotas abiertas a toda Colombia (marcadas con coincide_por). 'remoto' deja solo remotas. Omítela para toda Colombia.")] = None,
     modalidad: Annotated[list[Modalidad] | None, Field(description="Modalidades aceptadas.")] = None,
     areas: Annotated[list[Area] | None, Field(description="Áreas: ia_ml, datos, backend, frontend, fullstack, movil, devops_sre, qa, seguridad, producto, diseno, gestion_tech, ingenieria.")] = None,
     niveles: Annotated[list[Nivel] | None, Field(description="Niveles, sacados del título o, si no lo dice, de los años de experiencia que pide. Agrega 'sin_dato' para no perder las que no lo indican.")] = None,
@@ -119,14 +119,16 @@ async def ver_vacante(
 async def analizar_encaje(
     vacante_ids: Annotated[list[str], Field(min_length=1, max_length=10, description="IDs de vacantes.")],
     habilidades: Annotated[list[str], Field(min_length=1, max_length=60, description="Habilidades de la persona, sacadas de su CV o de lo que contó: ['Python', 'SQL', 'AWS', 'inglés B2'].")],
+    anos_experiencia: Annotated[int | None, Field(ge=0, le=50, description="Años de experiencia de la persona, si los contó. Sirve para avisar cuando la vacante pide más.")] = None,
 ) -> dict[str, Any]:
     """Compara una lista de habilidades con lo que menciona cada vacante: qué coincide y qué no aparece.
     Solo recibe la lista de habilidades; el CV no sale de la conversación."""
     salida, faltan = [], []
+    vacante_ids = list(dict.fromkeys(x.strip() for x in vacante_ids))  # sin repetidas
     vs = await _en_hilo(lambda: [_indice().obtener(i) for i in vacante_ids])
     for i, v in zip(vacante_ids, vs):
         if v:
-            salida.append(encaje(v, habilidades))
+            salida.append(encaje(v, habilidades, anos_experiencia))
         else:
             faltan.append(i)
     salida.sort(key=lambda x: -(x["porcentaje"] or 0))
@@ -140,6 +142,7 @@ async def analizar_encaje(
 async def preparar_postulacion(
     vacante_id: Annotated[str, Field(description="ID de la vacante.")],
     habilidades: Annotated[list[str] | None, Field(max_length=60, description="Habilidades de la persona, para calcular el encaje.")] = None,
+    anos_experiencia: Annotated[int | None, Field(ge=0, le=50, description="Años de experiencia de la persona, si los contó. Sirve para avisar cuando la vacante pide más.")] = None,
 ) -> dict[str, Any]:
     """Junta lo necesario para postular: requisitos, preguntas del formulario cuando el portal las publica
     (Greenhouse), idioma, avisos y una guía para que el agente redacte la carta y adapte el CV sin inventar.
@@ -152,7 +155,7 @@ async def preparar_postulacion(
                 preguntas = _indice().fuente.preguntas_greenhouse(v.empresa_slug, v.id.split(":")[2])
             except ErrorFuente as e:
                 error = str(e)
-        return preparar(v, habilidades, preguntas, error)
+        return preparar(v, habilidades, preguntas, error, anos_experiencia)
     return await _en_hilo(trabajo)
 
 
@@ -188,6 +191,8 @@ async def actualizar_vacantes(
     """Vuelve a leer los portales sin usar la caché (normalmente dura 6 horas)."""
     i = _indice()
     avisos = await _en_hilo(lambda: i.cargar(empresas, refrescar=True))
+    avisos += [f"'{x}' no está en la lista de empresas de este MCP (mira listar_empresas); no actualicé nada para ella."
+               for x in i._elegir(empresas)[1]]
     res: dict[str, Any] = {"vacantes_en_indice": len(i.vacantes), "datos_leidos": i.fechas()}
     if avisos:
         res["avisos"] = avisos

@@ -71,3 +71,16 @@ def test_ronda_dos():
     assert area_de("Senior Software Engineer (AI-Native)") == "ingenieria"
     assert habilidades_en("payment rails and guardrails, philanthropic work at CI&T") == []
     assert {"Ruby", "CI/CD"} <= set(habilidades_en("Ruby on Rails, GitLab CI"))
+
+
+def test_sin_tildes_rapido_igual_al_original():
+    import unicodedata
+    from empleos_tech.textos import sin_tildes
+
+    def original(x):
+        x = unicodedata.normalize("NFKD", x or "")
+        return "".join(c for c in x if not unicodedata.combining(c)).lower()
+    muestras = ["", None, "Ingeniería de Datos en BOGOTÁ", "Señor Ñandú", "Data Engineer (LATAM)", "ﬁnanzas ①",
+                "Crème brûlée 🚀 über", "e\u0301", "Ελληνικά ΆΈ", "İstanbul", "日本語テキスト"]
+    for m in muestras:
+        assert sin_tildes(m) == original(m), m
