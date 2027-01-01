@@ -18,6 +18,11 @@ def test_niveles_y_frases_salen_de_la_consulta():
     assert [g[0][0] for g in grupos] == ["sql", "excel"]
 
 
+def test_tipeo_en_habilidad_junto_a_otras_palabras():
+    grupos, _, _, niveles = _terminos("senior data scientist pyton")
+    assert niveles == ["senior"] and grupos[-1][0] == ["python"]
+
+
 def test_ia_solo_cuenta_en_el_titulo():
     grupos, *_ = _terminos("ia")
     assert grupos[0][1] is True

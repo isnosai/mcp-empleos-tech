@@ -283,11 +283,19 @@ def _parecida(texto: str, termino: str) -> bool:
     return any(_distancia_1(p, termino) for p in re.findall(r"[a-z0-9+#.]+", texto) if abs(len(p) - len(termino)) <= 1)
 
 
+def _vocabulario_habilidades() -> list[str]:
+    from .textos import _ALIAS_HAB
+    return sorted({k for k in _ALIAS_HAB if " " not in k and "/" not in k})
+
+
+VOCABULARIO_HABILIDADES = _vocabulario_habilidades()
+
+
 def _corregir(t: str) -> str:
-    """Corrige un error de tipeo contra las palabras que el buscador conoce ('ingeniro' → 'ingeniero')."""
-    if len(t) < 5 or t in SINONIMOS or t in NIVEL_DE_PALABRA or t in PALABRAS_MODALIDAD:
+    """Corrige un error de tipeo contra las palabras que el buscador conoce ('ingeniro' → 'ingeniero', 'pyton' → 'python')."""
+    if len(t) < 5 or t in SINONIMOS or t in NIVEL_DE_PALABRA or t in PALABRAS_MODALIDAD or t in VOCABULARIO_HABILIDADES:
         return t
-    for conocida in list(SINONIMOS) + list(NIVEL_DE_PALABRA) + list(PALABRAS_MODALIDAD):
+    for conocida in list(SINONIMOS) + list(NIVEL_DE_PALABRA) + list(PALABRAS_MODALIDAD) + VOCABULARIO_HABILIDADES:
         if len(conocida) >= 5 and _distancia_1(t, conocida):
             return conocida
     return t

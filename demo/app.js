@@ -28,8 +28,9 @@
     return a.slice(i) === b.slice(i + 1);
   }
   const parecida = (texto, t) => t.length >= 5 && !t.includes(" ") && (texto.match(/[a-z0-9+#.]+/g) || []).some((p) => distancia1(p, t));
-  const CONOCIDAS = Object.keys(T.SIN).concat(Object.keys(T.NIVEL), Object.keys(T.MODALIDAD)).filter((k) => k.length >= 5);
-  const corregir = (t) => (t.length < 5 || T.SIN[t] || T.NIVEL[t] || T.MODALIDAD[t]) ? t : (CONOCIDAS.find((k) => distancia1(t, k)) || t);
+  const HABS = new Set(T.HABILIDADES);
+  const CONOCIDAS = Object.keys(T.SIN).concat(Object.keys(T.NIVEL), Object.keys(T.MODALIDAD), T.HABILIDADES).filter((k) => k.length >= 5);
+  const corregir = (t) => (t.length < 5 || T.SIN[t] || T.NIVEL[t] || T.MODALIDAD[t] || HABS.has(t)) ? t : (CONOCIDAS.find((k) => distancia1(t, k)) || t);
 
   function ciudadDe(t) {
     t = T.ALIAS_CIUDAD[t] || t;

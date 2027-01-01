@@ -18,7 +18,7 @@ def contenido() -> str:
         "SIN": indice.SINONIMOS, "SOLO_TITULO": sorted(indice.SOLO_TITULO),
         "GENERICOS": {k: sorted(v) for k, v in indice.GENERICOS.items()}, "MODALIDAD": indice.PALABRAS_MODALIDAD,
         "USD": sorted(indice.MONEDA_USD), "SALARIO": sorted(indice.PALABRAS_SALARIO), "AREA": indice.AREA_DE_PALABRA,
-        "CIUDADES": textos.CIUDADES, "ALIAS_CIUDAD": textos._ALIAS_CIUDAD, "DIAS_ANTIGUA": indice.DIAS_ANTIGUA,
+        "HABILIDADES": indice.VOCABULARIO_HABILIDADES, "CIUDADES": textos.CIUDADES, "ALIAS_CIUDAD": textos._ALIAS_CIUDAD, "DIAS_ANTIGUA": indice.DIAS_ANTIGUA,
     }
     return ("// Generado por scripts/tablas_web.py desde src/empleos_tech/indice.py. No lo edites a mano.\n"
             "(function (raiz) {\n  const T = " + json.dumps(tablas, ensure_ascii=False, sort_keys=True) + ";\n"
